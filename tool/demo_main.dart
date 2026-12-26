@@ -33,7 +33,7 @@ Future<void> main() async {
     if (s.transactions.items.isNotEmpty || s.notes.items.isNotEmpty) {
       message = 'The app already has data. Clear it first.';
     } else {
-      await _fill(s);
+      await fillSamples(s);
       message = 'Sample data ready';
     }
   } catch (e) {
@@ -46,7 +46,7 @@ Future<void> main() async {
   );
 }
 
-Future<void> _fill(AppServices s) async {
+Future<void> fillSamples(AppServices s) async {
   final now = DateTime.now(), today = dateOnly(now);
   DateTime day(int n) => addDays(today, n);
 
@@ -72,7 +72,7 @@ Future<void> _fill(AppServices s) async {
   await money(false, 180, 'Food', today, 'Tiffin', 'Cash');
   await money(false, 95, 'Travel', today, 'Auto', 'Cash');
 
-  for (final (bank, digits, balance) in const [('Sample Bank One', '1234', 2450000), ('Sample Bank Two', '5678', 812550)]) {
+  for (final (bank, digits, balance) in const [('Family Savings', '1234', 2450000), ('Salary Account', '5678', 812550)]) {
     await s.accounts.save(BankAccount(bank: bank, lastDigits: digits, balance: balance, balanceAt: now, createdAt: now));
   }
 
@@ -120,8 +120,8 @@ Future<void> _fill(AppServices s) async {
   for (final (name, quantity, unit, rupees) in const [('Rice', 5.0, 'kg', 320), ('Milk', 2.0, 'litre', 120), ('Tomatoes', 1.0, 'kg', 40), ('Soap', 3.0, 'pcs', 105)]) {
     await s.shopping.save(ShoppingItem(name: name, quantity: quantity, unit: unit, price: rupees * 100, createdAt: now));
   }
-  await s.birthdays.save(Birthday(name: 'Sample Friend', date: DateTime(1996, day(5).month, day(5).day)));
-  await s.birthdays.save(Birthday(name: 'Sample Cousin', date: DateTime(2002, day(21).month, day(21).day)));
+  await s.birthdays.save(Birthday(name: 'Ravi', date: DateTime(1996, day(5).month, day(5).day)));
+  await s.birthdays.save(Birthday(name: 'Anjali', date: DateTime(2002, day(21).month, day(21).day)));
   await s.medicines.save(Medicine(name: 'Vitamin D', dosage: '1 tablet after food', times: const [540, 1260], start: day(-3)));
 
   for (final ml in const [250, 250, 500, 250]) {
