@@ -21,12 +21,12 @@ Future<void> askForMessages(BuildContext context) async {
   final p = context.read<DetectionProvider>();
   final ok = await confirm(
     context,
-    title: context.t('Let Mana Daily read bank notifications?'),
+    title: context.t('Let MAVIQ read bank notifications?'),
     message: context.t(
-      'Mana Daily will read notifications from your SMS app to find bank transactions, balances and EMI dates, also while the app is closed. '
+      'MAVIQ will read notifications from your SMS app to find bank transactions, balances and EMI dates, also while the app is closed. '
       'One-time passwords and other messages are dropped at once and never stored.\n\n'
       'Everything stays on this phone. Nothing is sent or shared.\n\n'
-      'Android will now show a list of permissions. Turn on "Mana Daily: bank messages" there. You can turn it off at any time.',
+      'Android will now show a list of permissions. Turn on "MAVIQ: bank messages" there. You can turn it off at any time.',
     ),
     action: context.t('I agree'),
     destructive: false,
@@ -89,7 +89,7 @@ class DetectionScreen extends StatelessWidget {
                     children: [
                       Text(context.t('One step left'), style: text.titleMedium),
                       const SizedBox(height: 6),
-                      Text(context.t('Turn on "Mana Daily: bank messages" in Android settings.')),
+                      Text(context.t('Turn on "MAVIQ: bank messages" in Android settings.')),
                       const SizedBox(height: 14),
                       FilledButton(onPressed: p.openAccessSettings, child: Text(context.t('Open Android settings'))),
                       const SizedBox(height: 14),
@@ -124,7 +124,7 @@ class DetectionScreen extends StatelessWidget {
               child: ListTile(
                 leading: const IconBadge(Icons.content_paste_rounded, size: 40),
                 title: Text(context.t('Paste a bank message')),
-                subtitle: Text(context.t('Or use Share in your SMS app and choose Mana Daily')),
+                subtitle: Text(context.t('Or use Share in your SMS app and choose MAVIQ')),
                 trailing: const Icon(Icons.chevron_right_rounded),
               ),
             ),
@@ -164,7 +164,7 @@ class _CheckCard extends StatelessWidget {
     // also gets a new time then. It only counts if nothing was read around it.
     final hiddenLast = s.hidden != null && (s.seen == null || s.hidden!.difference(s.seen!) > const Duration(seconds: 15));
     final advice = !s.connected
-        ? 'Android has not started the listener. In Android settings turn "Mana Daily: bank messages" off and on again. Also allow Autostart and unrestricted battery use for Mana Daily if your phone has them.'
+        ? 'Android has not started the listener. In Android settings turn "MAVIQ: bank messages" off and on again. Also allow Autostart and unrestricted battery use for MAVIQ if your phone has them.'
         : hiddenLast
         ? 'Android hid the last SMS because its chat shows a one-time password. Clear that notification. Paste the missed message below.'
         : s.seen == null

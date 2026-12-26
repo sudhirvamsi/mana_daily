@@ -128,7 +128,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   Widget _askName(BuildContext context) => _Page(
     top: const AppLogo(size: 84),
-    title: context.t('Welcome to Mana Daily'),
+    title: context.t('Welcome to MAVIQ'),
     message: context.t('What should we call you?'),
     children: [
       TextField(

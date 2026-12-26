@@ -68,7 +68,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         children: [
           if (_allowed == false)
             NoticeCard(
-              context.t('Reminders cannot appear until you allow notifications for Mana Daily.'),
+              context.t('Reminders cannot appear until you allow notifications for MAVIQ.'),
               icon: Icons.notifications_off_outlined,
               action: context.t('Allow'),
               onAction: () async {
@@ -106,7 +106,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             label: Text(context.t('Send a test notification')),
             onPressed: _allowed != true
                 ? null
-                : () => n.showNow(PlannedReminder(id: 9, kind: ReminderKind.todo, title: context.t('Mana Daily'), body: context.t('Notifications are working.'), at: DateTime.now()), context.l10n),
+                : () => n.showNow(PlannedReminder(id: 9, kind: ReminderKind.todo, title: context.t('MAVIQ'), body: context.t('Notifications are working.'), at: DateTime.now()), context.l10n),
           ),
         ],
       ),

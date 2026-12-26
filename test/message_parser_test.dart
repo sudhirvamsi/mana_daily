@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mana_daily/features/detection/message_parser.dart';
+import 'package:maviq/features/detection/message_parser.dart';
 
 /// Made-up messages in the shapes banks commonly use. No real accounts or people.
 void main() {

@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mana_daily/core/l10n/l10n.dart';
-import 'package:mana_daily/core/utils/dates.dart';
-import 'package:mana_daily/features/expenses/money_transaction.dart';
-import 'package:mana_daily/features/payments/due_payment.dart';
-import 'package:mana_daily/features/payments/payment_provider.dart';
-import 'package:mana_daily/shared/providers/settings_provider.dart';
-import 'package:mana_daily/shared/services/reminder_planner.dart';
+import 'package:maviq/core/l10n/l10n.dart';
+import 'package:maviq/core/utils/dates.dart';
+import 'package:maviq/features/expenses/money_transaction.dart';
+import 'package:maviq/features/payments/due_payment.dart';
+import 'package:maviq/features/payments/payment_provider.dart';
+import 'package:maviq/shared/providers/settings_provider.dart';
+import 'package:maviq/shared/services/reminder_planner.dart';
 
 import 'helpers.dart';
 

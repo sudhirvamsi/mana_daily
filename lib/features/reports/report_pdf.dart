@@ -16,7 +16,7 @@ Future<Uint8List> buildReportPdf({required DateTime month, required MonthSummary
   final pages = _Pages();
   await pages.start();
   pages
-    ..text('Mana Daily', size: 13, color: AppColors.gold, weight: FontWeight.w700)
+    ..text('MAVIQ', size: 13, color: AppColors.gold, weight: FontWeight.w700)
     ..text(l10n.t('Monthly report'), size: 26, weight: FontWeight.w700)
     ..text(l10n.month(month), size: 15, color: _Pages.grey)
     ..gap(14)
@@ -42,7 +42,7 @@ Future<Uint8List> buildReportPdf({required DateTime month, required MonthSummary
     }
   }
   final images = await pages.finish();
-  final doc = pw.Document(title: 'Mana Daily ${month.year}-${month.month}', creator: 'Mana Daily');
+  final doc = pw.Document(title: 'MAVIQ ${month.year}-${month.month}', creator: 'MAVIQ');
   for (final png in images) {
     doc.addPage(
       pw.Page(

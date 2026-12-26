@@ -36,7 +36,7 @@ class DeviceAuth {
       return await _auth.authenticate(
         localizedReason: l10n.t(reason),
         biometricOnly: biometricOnly,
-        authMessages: [AndroidAuthMessages(signInTitle: l10n.t('Mana Daily'), signInHint: '', cancelButton: l10n.t(biometricOnly ? 'Use PIN' : 'Cancel'))],
+        authMessages: [AndroidAuthMessages(signInTitle: l10n.t('MAVIQ'), signInHint: '', cancelButton: l10n.t(biometricOnly ? 'Use PIN' : 'Cancel'))],
       );
     } catch (_) {
       return false;
@@ -67,7 +67,7 @@ class AppLock extends ChangeNotifier {
   /// Hashes on the calling thread, for widget tests.
   final bool inline;
 
-  static const _iterations = 60000, _channel = MethodChannel('mana_daily/window');
+  static const _iterations = 60000, _channel = MethodChannel('maviq/window');
   static const freeTries = 5;
 
   /// Minutes in the background before the PIN is asked for again.

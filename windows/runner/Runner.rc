@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "mana_daily" "\0"
+            VALUE "FileDescription", "MAVIQ" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "mana_daily" "\0"
+            VALUE "InternalName", "maviq" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "mana_daily.exe" "\0"
-            VALUE "ProductName", "mana_daily" "\0"
+            VALUE "OriginalFilename", "maviq.exe" "\0"
+            VALUE "ProductName", "MAVIQ" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

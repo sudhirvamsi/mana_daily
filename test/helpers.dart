@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:mana_daily/core/database/app_database.dart';
-import 'package:mana_daily/core/l10n/l10n.dart';
-import 'package:mana_daily/features/detection/inbox.dart';
-import 'package:mana_daily/shared/services/app_lock.dart';
-import 'package:mana_daily/shared/services/app_services.dart';
-import 'package:mana_daily/shared/services/notification_service.dart';
-import 'package:mana_daily/shared/services/reminder_planner.dart';
-import 'package:mana_daily/shared/services/step_source.dart';
+import 'package:maviq/core/database/app_database.dart';
+import 'package:maviq/core/l10n/l10n.dart';
+import 'package:maviq/features/detection/inbox.dart';
+import 'package:maviq/shared/services/app_lock.dart';
+import 'package:maviq/shared/services/app_services.dart';
+import 'package:maviq/shared/services/notification_service.dart';
+import 'package:maviq/shared/services/reminder_planner.dart';
+import 'package:maviq/shared/services/step_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

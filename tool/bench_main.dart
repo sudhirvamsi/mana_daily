@@ -2,7 +2,7 @@
 // for every 60 frames. Build with: flutter build apk --release -t tool/bench_main.dart
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:mana_daily/main.dart' as app;
+import 'package:maviq/main.dart' as app;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

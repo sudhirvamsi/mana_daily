@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mana_daily/core/utils/dates.dart';
-import 'package:mana_daily/features/expenses/money_transaction.dart';
-import 'package:mana_daily/features/notes/note.dart';
-import 'package:mana_daily/features/savings/savings_goal.dart';
-import 'package:mana_daily/features/walking/step_repository.dart';
-import 'package:mana_daily/shared/services/backup_service.dart';
+import 'package:maviq/core/utils/dates.dart';
+import 'package:maviq/features/expenses/money_transaction.dart';
+import 'package:maviq/features/notes/note.dart';
+import 'package:maviq/features/savings/savings_goal.dart';
+import 'package:maviq/features/walking/step_repository.dart';
+import 'package:maviq/shared/services/backup_service.dart';
 
 import 'helpers.dart';
 
@@ -52,9 +52,9 @@ void main() {
     final good = jsonDecode(utf8.decode(await s.backup.create())) as Map<String, Object?>;
     Uint8List file(Map<String, Object?> changes) => utf8.encode(jsonEncode({...good, ...changes}));
 
-    await expectLater(s.backup.restore(utf8.encode('hello')), fails('not a Mana Daily'));
-    await expectLater(s.backup.restore(Uint8List.fromList([0xff, 0xfe, 0x00])), fails('not a Mana Daily'));
-    await expectLater(s.backup.restore(file({'app': 'x'})), fails('not a Mana Daily'));
+    await expectLater(s.backup.restore(utf8.encode('hello')), fails('not a MAVIQ'));
+    await expectLater(s.backup.restore(Uint8List.fromList([0xff, 0xfe, 0x00])), fails('not a MAVIQ'));
+    await expectLater(s.backup.restore(file({'app': 'x'})), fails('not a MAVIQ'));
     await expectLater(s.backup.restore(file({'database_version': 99})), fails('newer version'));
     await expectLater(s.backup.restore(file({'tables': <String, Object?>{}})), fails('damaged'));
     final tables = {...good['tables']! as Map<String, Object?>};

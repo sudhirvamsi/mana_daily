@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mana_daily/app.dart';
+import 'package:maviq/app.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
@@ -17,7 +17,7 @@ void main() {
     (env.services.lock.device as FakeDevice)
       ..biometrics = biometrics
       ..answer = true;
-    await tester.pumpWidget(ManaDailyApp(services: env.services, showSplash: false));
+    await tester.pumpWidget(MaviqApp(services: env.services, showSplash: false));
     await tester.pumpAndSettle();
     return env;
   }

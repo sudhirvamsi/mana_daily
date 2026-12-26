@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mana_daily/app.dart';
-import 'package:mana_daily/shared/services/app_lock.dart';
+import 'package:maviq/app.dart';
+import 'package:maviq/shared/services/app_lock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -99,7 +99,7 @@ void main() {
       if (c.method == 'SystemNavigator.pop') closed++;
       return null;
     });
-    await tester.pumpWidget(ManaDailyApp(services: env.services, showSplash: false));
+    await tester.pumpWidget(MaviqApp(services: env.services, showSplash: false));
     Future<void> settle() async {
       for (var i = 0; i < 6; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));

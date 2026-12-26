@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mana_daily/core/utils/dates.dart';
-import 'package:mana_daily/core/utils/money.dart';
-import 'package:mana_daily/core/widgets/form_kit.dart';
-import 'package:mana_daily/features/bmi/bmi.dart';
-import 'package:mana_daily/features/calculators/calculator_engine.dart';
-import 'package:mana_daily/features/loans/loan.dart';
-import 'package:mana_daily/features/walking/step_math.dart';
+import 'package:maviq/core/utils/dates.dart';
+import 'package:maviq/core/utils/money.dart';
+import 'package:maviq/core/widgets/form_kit.dart';
+import 'package:maviq/features/bmi/bmi.dart';
+import 'package:maviq/features/calculators/calculator_engine.dart';
+import 'package:maviq/features/loans/loan.dart';
+import 'package:maviq/features/walking/step_math.dart';
 
 void main() {
   group('EMI', () {

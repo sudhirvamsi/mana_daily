@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mana_daily/core/widgets/live_blur.dart';
+import 'package:maviq/core/widgets/live_blur.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

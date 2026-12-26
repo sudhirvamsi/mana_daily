@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mana_daily/core/utils/dates.dart';
-import 'package:mana_daily/features/accounts/bank_account.dart';
-import 'package:mana_daily/features/detection/detection_repository.dart';
-import 'package:mana_daily/features/detection/inbox.dart';
-import 'package:mana_daily/features/expenses/money_transaction.dart';
+import 'package:maviq/core/utils/dates.dart';
+import 'package:maviq/features/accounts/bank_account.dart';
+import 'package:maviq/features/detection/detection_repository.dart';
+import 'package:maviq/features/detection/inbox.dart';
+import 'package:maviq/features/expenses/money_transaction.dart';
 
 import 'helpers.dart';
 

@@ -51,7 +51,7 @@ class HomePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('$greeting · ${context.l10n.weekday(now)}, ${context.l10n.dayMonth(now)}', style: text.bodySmall?.copyWith(color: muted)),
-                  Text(settings.userName.isEmpty ? context.t('Mana Daily') : settings.userName, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.headlineSmall),
+                  Text(settings.userName.isEmpty ? context.t('MAVIQ') : settings.userName, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.headlineSmall),
                 ],
               ),
             ),

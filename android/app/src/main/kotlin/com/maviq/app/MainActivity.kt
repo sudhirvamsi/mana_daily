@@ -1,4 +1,4 @@
-package com.mana.daily
+package com.maviq.app
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -11,7 +11,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         connectBankInbox(flutterEngine)
         // Hides the app in Recents and blocks screenshots while the app lock is on.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mana_daily/window").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "maviq/window").setMethodCallHandler { call, result ->
             if (call.method == "secure") {
                 val flag = WindowManager.LayoutParams.FLAG_SECURE
                 if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
@@ -28,7 +28,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun connectBankInbox(flutterEngine: FlutterEngine) {
-        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mana_daily/bank_inbox")
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "maviq/bank_inbox")
         BankInbox.onArrival = { runOnUiThread { channel.invokeMethod("arrived", null) } }
         channel.setMethodCallHandler { call, result ->
             when (call.method) {

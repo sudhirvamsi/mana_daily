@@ -70,7 +70,7 @@ class AboutScreen extends StatelessWidget {
         children: [
           const Center(child: PopIn(child: AppLogo(size: 110))),
           const SizedBox(height: 20),
-          Text(context.t('Mana Daily'), textAlign: TextAlign.center, style: text.headlineMedium),
+          Text(context.t('MAVIQ'), textAlign: TextAlign.center, style: text.headlineMedium),
           Text(context.t('Version {v}', {'v': appVersion}), textAlign: TextAlign.center),
           const SizedBox(height: 20),
           Text(context.t('Notes, money, health and calculators in one free app that works without internet.'), textAlign: TextAlign.center, style: text.bodyLarge),
@@ -79,7 +79,7 @@ class AboutScreen extends StatelessWidget {
           OutlinedButton(
             onPressed: () => showLicensePage(
               context: context,
-              applicationName: 'Mana Daily',
+              applicationName: 'MAVIQ',
               applicationVersion: appVersion,
               applicationIcon: const Padding(padding: EdgeInsets.all(12), child: AppLogo(size: 56)),
             ),

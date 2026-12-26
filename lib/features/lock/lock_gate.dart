@@ -130,7 +130,7 @@ class _LockScreenState extends State<_LockScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _biometric() async {
-    if (await _lock.device.check(context.l10n, reason: 'Unlock Mana Daily', biometricOnly: true)) _lock.open();
+    if (await _lock.device.check(context.l10n, reason: 'Unlock MAVIQ', biometricOnly: true)) _lock.open();
   }
 
   Future<void> _forgot() async {

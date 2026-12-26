@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mana_daily/core/l10n/l10n.dart';
-import 'package:mana_daily/features/birthdays/birthday.dart';
-import 'package:mana_daily/features/health/health_profile.dart';
-import 'package:mana_daily/features/medicine/medicine.dart';
-import 'package:mana_daily/features/todo/todo_task.dart';
-import 'package:mana_daily/shared/providers/settings_provider.dart';
-import 'package:mana_daily/shared/services/reminder_planner.dart';
+import 'package:maviq/core/l10n/l10n.dart';
+import 'package:maviq/features/birthdays/birthday.dart';
+import 'package:maviq/features/health/health_profile.dart';
+import 'package:maviq/features/medicine/medicine.dart';
+import 'package:maviq/features/todo/todo_task.dart';
+import 'package:maviq/shared/providers/settings_provider.dart';
+import 'package:maviq/shared/services/reminder_planner.dart';
 
 void main() {
   setUpAll(initializeDateFormatting);

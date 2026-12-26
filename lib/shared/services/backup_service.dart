@@ -55,9 +55,9 @@ class BackupService {
     try {
       json = jsonDecode(utf8.decode(bytes));
     } on FormatException {
-      throw const BackupException('This file is not a Mana Daily backup.');
+      throw const BackupException('This file is not a MAVIQ backup.');
     }
-    if (json is! Map<String, Object?> || json['app'] != 'mana_daily') throw const BackupException('This file is not a Mana Daily backup.');
+    if (json is! Map<String, Object?> || json['app'] != 'mana_daily') throw const BackupException('This file is not a MAVIQ backup.');
     final format = json['format'], version = json['database_version'];
     if (format is! int || version is! int) throw const BackupException('This backup file is damaged.');
     if (format > _format || version > _database.version) throw const BackupException('This backup is from a newer version of the app. Please update the app first.');

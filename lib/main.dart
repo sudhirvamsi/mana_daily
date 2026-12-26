@@ -19,7 +19,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   LiveBlur.instance.start(prefs);
   final services = AppServices(database: AppDatabase(), prefs: prefs);
-  runApp(ManaDailyApp(services: services));
+  runApp(MaviqApp(services: services));
 
   // The app is usable without any of the following, so nothing here blocks it.
   await services.loadAll();

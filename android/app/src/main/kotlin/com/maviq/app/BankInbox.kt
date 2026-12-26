@@ -1,4 +1,4 @@
-package com.manadaily.app
+package com.maviq.app
 
 import android.content.ActivityNotFoundException
 import android.content.ComponentName

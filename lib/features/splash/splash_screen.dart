@@ -124,7 +124,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
                   offset: Offset(0, 16 * (1 - name)),
                   child: Column(
                     children: [
-                      Text(context.t('Mana Daily'), style: text.displaySmall?.copyWith(color: Colors.white)),
+                      Text(context.t('MAVIQ'), style: text.displaySmall?.copyWith(color: Colors.white)),
                       const SizedBox(height: 4),
                       Text(
                         context.t('Your day, money and health in one place'),

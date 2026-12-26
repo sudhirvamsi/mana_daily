@@ -1,4 +1,4 @@
-# mana_daily
+# MAVIQ
 
 A new Flutter project.
 

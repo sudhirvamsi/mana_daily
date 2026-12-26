@@ -30,7 +30,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final share = context.read<ShareService>();
     try {
       final bytes = await buildReportPdf(month: _month, summary: p.summary(_month), transactions: p.inMonth(_month), currency: context.read<SettingsProvider>().currency, l10n: context.l10n);
-      await share.shareFiles({'mana_daily_report_${monthKey(_month)}.pdf': bytes}, 'application/pdf');
+      await share.shareFiles({'maviq_report_${monthKey(_month)}.pdf': bytes}, 'application/pdf');
     } catch (e, s) {
       debugPrint('Report failed: $e\n$s');
       if (mounted) showSnack(context, context.t('Something went wrong. Please try again.'));

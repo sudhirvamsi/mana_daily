@@ -20,7 +20,7 @@ Future<void> askForReminderPermissions(BuildContext context) async {
       final open = await confirm(
         context,
         title: context.t('Notifications are off'),
-        message: context.t('Reminders cannot appear until you allow notifications for Mana Daily.'),
+        message: context.t('Reminders cannot appear until you allow notifications for MAVIQ.'),
         action: context.t('Open settings'),
         destructive: false,
       );

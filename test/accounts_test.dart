@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mana_daily/core/database/app_database.dart';
-import 'package:mana_daily/core/database/schema.dart';
-import 'package:mana_daily/core/utils/dates.dart';
-import 'package:mana_daily/features/accounts/bank_account.dart';
-import 'package:mana_daily/features/accounts/bank_account_repository.dart';
-import 'package:mana_daily/features/expenses/money_transaction.dart';
-import 'package:mana_daily/features/expenses/transaction_repository.dart';
+import 'package:maviq/core/database/app_database.dart';
+import 'package:maviq/core/database/schema.dart';
+import 'package:maviq/core/utils/dates.dart';
+import 'package:maviq/features/accounts/bank_account.dart';
+import 'package:maviq/features/accounts/bank_account_repository.dart';
+import 'package:maviq/features/expenses/money_transaction.dart';
+import 'package:maviq/features/expenses/transaction_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers.dart';

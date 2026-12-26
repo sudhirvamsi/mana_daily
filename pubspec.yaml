@@ -1,5 +1,5 @@
-name: mana_daily
-description: "Mana Daily: offline daily utility app for notes, money, health and calculators."
+name: maviq
+description: "MAVIQ: offline daily utility app for notes, money, health and calculators."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.2+3
 

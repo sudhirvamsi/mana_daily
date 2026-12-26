@@ -54,7 +54,7 @@ class _BackupScreenState extends State<BackupScreen> {
     await _refresh();
   }
 
-  String get _fileName => 'mana_daily_backup_${dateKey(DateTime.now())}.json';
+  String get _fileName => 'maviq_backup_${dateKey(DateTime.now())}.json';
 
   Future<bool> _warn() => confirm(
     context,
@@ -125,7 +125,7 @@ class _BackupScreenState extends State<BackupScreen> {
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
-                action(Icons.folder_open_rounded, 'Restore from a file', 'Choose a Mana Daily backup file', () async {
+                action(Icons.folder_open_rounded, 'Restore from a file', 'Choose a MAVIQ backup file', () async {
                   final file = await FilePicker.pickFile();
                   return file == null || !mounted ? null : _restore(await file.readAsBytes());
                 }),

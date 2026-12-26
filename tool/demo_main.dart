@@ -1,24 +1,24 @@
 // Test data for the emulator only. Never part of the real app, whose entry point
 // is lib/main.dart. Fills an empty app with samples, and refuses if it has data:
 //   flutter build apk --release -t tool/demo_main.dart
-// Remove the samples again with: adb shell pm clear com.manadaily.app
+// Remove the samples again with: adb shell pm clear com.maviq.app
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mana_daily/core/database/app_database.dart';
-import 'package:mana_daily/core/utils/dates.dart';
-import 'package:mana_daily/features/accounts/bank_account.dart';
-import 'package:mana_daily/features/birthdays/birthday.dart';
-import 'package:mana_daily/features/budgets/budget.dart';
-import 'package:mana_daily/features/expenses/money_transaction.dart';
-import 'package:mana_daily/features/health_notes/health_note.dart';
-import 'package:mana_daily/features/loans/loan.dart';
-import 'package:mana_daily/features/medicine/medicine.dart';
-import 'package:mana_daily/features/notes/note.dart';
-import 'package:mana_daily/features/payments/due_payment.dart';
-import 'package:mana_daily/features/savings/savings_goal.dart';
-import 'package:mana_daily/features/shopping/shopping_item.dart';
-import 'package:mana_daily/features/todo/todo_task.dart';
-import 'package:mana_daily/features/weight/weight_log.dart';
-import 'package:mana_daily/shared/services/app_services.dart';
+import 'package:maviq/core/database/app_database.dart';
+import 'package:maviq/core/utils/dates.dart';
+import 'package:maviq/features/accounts/bank_account.dart';
+import 'package:maviq/features/birthdays/birthday.dart';
+import 'package:maviq/features/budgets/budget.dart';
+import 'package:maviq/features/expenses/money_transaction.dart';
+import 'package:maviq/features/health_notes/health_note.dart';
+import 'package:maviq/features/loans/loan.dart';
+import 'package:maviq/features/medicine/medicine.dart';
+import 'package:maviq/features/notes/note.dart';
+import 'package:maviq/features/payments/due_payment.dart';
+import 'package:maviq/features/savings/savings_goal.dart';
+import 'package:maviq/features/shopping/shopping_item.dart';
+import 'package:maviq/features/todo/todo_task.dart';
+import 'package:maviq/features/weight/weight_log.dart';
+import 'package:maviq/shared/services/app_services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

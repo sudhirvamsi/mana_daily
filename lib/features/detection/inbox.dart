@@ -31,7 +31,7 @@ class InboxStatus {
 /// The Android side. BankNotificationListener.kt leaves each financial message
 /// as one small file in the app's private storage; it is deleted once read.
 class BankInbox {
-  static const _channel = MethodChannel('mana_daily/bank_inbox');
+  static const _channel = MethodChannel('maviq/bank_inbox');
 
   void onArrival(VoidCallback run) => _channel.setMethodCallHandler((call) async {
     if (call.method == 'arrived') run();

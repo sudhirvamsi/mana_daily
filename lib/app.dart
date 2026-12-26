@@ -23,8 +23,8 @@ import 'features/welcome/welcome_screen.dart';
 import 'shared/services/app_lock.dart';
 import 'shared/services/app_services.dart';
 
-class ManaDailyApp extends StatelessWidget {
-  const ManaDailyApp({super.key, required this.services, this.showSplash = true});
+class MaviqApp extends StatelessWidget {
+  const MaviqApp({super.key, required this.services, this.showSplash = true});
   final AppServices services;
   final bool showSplash;
 
@@ -34,7 +34,7 @@ class ManaDailyApp extends StatelessWidget {
     child: MultiProvider(
       providers: services.providers,
       child: MaterialApp(
-        title: 'Mana Daily',
+        title: 'MAVIQ',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         supportedLocales: const [Locale('en')],
