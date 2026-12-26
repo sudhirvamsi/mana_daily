@@ -1,4 +1,4 @@
-package com.manadaily.app
+package com.mana.daily
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
