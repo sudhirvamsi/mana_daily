@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_listener">Mana Daily: bank messages</string>
+    <string name="share_label">Add to Mana Daily</string>
+    <string name="share_nothing">No bank transaction found in this text</string>
+</resources>

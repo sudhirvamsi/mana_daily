@@ -1,0 +1,108 @@
+import 'dart:io';
+
+import 'package:mana_daily/core/database/app_database.dart';
+import 'package:mana_daily/core/l10n/l10n.dart';
+import 'package:mana_daily/features/detection/inbox.dart';
+import 'package:mana_daily/shared/services/app_lock.dart';
+import 'package:mana_daily/shared/services/app_services.dart';
+import 'package:mana_daily/shared/services/notification_service.dart';
+import 'package:mana_daily/shared/services/reminder_planner.dart';
+import 'package:mana_daily/shared/services/step_source.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class FakeSink implements ReminderSink {
+  List<PlannedReminder> scheduled = [];
+  final shown = <PlannedReminder>[];
+
+  @override
+  Future<void> replaceAll(List<PlannedReminder> reminders, L10n l10n) async => scheduled = reminders;
+  @override
+  Future<void> showNow(PlannedReminder reminder, L10n l10n) async => shown.add(reminder);
+}
+
+class FakeSteps implements StepSource {
+  @override
+  Future<bool> hasPermission() async => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeNotifications extends NotificationService {
+  @override
+  Future<bool> allowed() async => true;
+  @override
+  Future<bool> exactAllowed() async => true;
+}
+
+class FakeDevice extends DeviceAuth {
+  bool biometrics = false, answer = false;
+  @override
+  Future<bool> hasBiometrics() async => biometrics;
+  @override
+  Future<bool> hasScreenLock() async => true;
+  @override
+  Future<bool> check(L10n l10n, {required String reason, required bool biometricOnly}) async => answer;
+}
+
+/// The app's side of the inbox with a plain folder instead of Android.
+class FakeInbox extends BankInbox {
+  FakeInbox(this.dir);
+  final Directory dir;
+  InboxStatus now = const InboxStatus();
+  int opened = 0;
+  @override
+  void onArrival(void Function() run) {}
+  @override
+  Future<InboxStatus> status() async => now;
+  @override
+  Future<void> configure({required bool on, required bool apps, required bool email}) async =>
+      now = InboxStatus(allowed: now.allowed, on: on, apps: apps, email: email, connected: now.connected, smsApp: now.smsApp, seen: now.seen, found: now.found, hidden: now.hidden);
+  @override
+  Future<void> openAccessSettings() async => opened++;
+  @override
+  Future<Directory> folder() async => dir;
+}
+
+class TestEnv {
+  TestEnv(this.dir, this.services, this.sink, this.inbox);
+  final FakeInbox inbox;
+  final Directory dir;
+  final AppServices services;
+  final FakeSink sink;
+
+  Future<void> close() async {
+    await services.database.close();
+    // SQLite may still be removing its journal file at this moment.
+    for (var i = 0; ; i++) {
+      try {
+        return dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        if (i == 20) rethrow;
+        sleep(const Duration(milliseconds: 10));
+      }
+    }
+  }
+}
+
+/// A real SQLite file in a temp folder. [noIsolate] is needed in widget tests,
+/// whose fake clock never delivers messages from another isolate.
+Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 'messages_asked': true}, bool noIsolate = false}) async {
+  sqfliteFfiInit();
+  SharedPreferences.setMockInitialValues(prefs);
+  final dir = Directory.systemTemp.createTempSync('mana_test');
+  final sink = FakeSink();
+  final inbox = FakeInbox(Directory('${dir.path}/inbox')..createSync());
+  final services = AppServices(
+    inbox: inbox,
+    database: AppDatabase(path: '${dir.path}/test.db', factory: noIsolate ? databaseFactoryFfiNoIsolate : databaseFactoryFfi),
+    prefs: await SharedPreferences.getInstance(),
+    notifications: FakeNotifications(),
+    sink: sink,
+    stepSource: FakeSteps(),
+    documentsDir: () async => dir,
+    lock: AppLock(await SharedPreferences.getInstance(), device: FakeDevice(), inline: true),
+  );
+  await services.loadAll();
+  return TestEnv(dir, services, sink, inbox);
+}

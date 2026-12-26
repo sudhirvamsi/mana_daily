@@ -1,0 +1,59 @@
+name: mana_daily
+description: "Mana Daily: offline daily utility app for notes, money, health and calculators."
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+version: 1.0.2+3
+
+environment:
+  sdk: ^3.14.3
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  sqflite: ^2.4.8
+  provider: ^6.1.6
+  shared_preferences: ^2.5.6
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  fl_chart: ^1.3.2
+  pdf: ^3.14.0
+  share_plus: ^13.3.1
+  file_picker: ^13.6.3
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  intl: ^0.20.3
+  permission_handler: ^13.1.1
+  pedometer: ^4.2.0
+  health: ^14.0.0
+  workmanager: ^0.10.11
+  flutter_localizations:
+    sdk: flutter
+  flutter_svg: ^2.5.1
+  local_auth: ^3.0.4
+  crypto: ^3.0.8
+  local_auth_android: ^2.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.8
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+    - assets/icons/
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: "#12306B"
+  adaptive_icon_foreground: assets/icon/foreground.png
+  min_sdk_android: 26
