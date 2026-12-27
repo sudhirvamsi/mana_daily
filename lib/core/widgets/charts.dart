@@ -5,8 +5,11 @@ import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 
 class ChartBar {
-  const ChartBar(this.label, this.values);
+  const ChartBar(this.label, this.values, {this.name});
   final String label;
+
+  /// Said aloud and shown on touch where [label] is too short or left out.
+  final String? name;
   final List<double> values;
 }
 
@@ -45,9 +48,9 @@ class _BarsChartState extends State<BarsChart> {
       }
     }
     if (peak <= 0) peak = 1;
-    final width = widget.colors.length > 1 ? 9.0 : (widget.bars.length > 8 ? 8.0 : 16.0);
+    final width = widget.colors.length > 1 ? 9.0 : (widget.bars.length > 20 ? 5.0 : (widget.bars.length > 8 ? 8.0 : 16.0));
     return Semantics(
-      label: widget.bars.map((b) => '${b.label}: ${b.values.map(widget.format).join(', ')}').join('; '),
+      label: widget.bars.map((b) => '${b.name ?? b.label}: ${b.values.map(widget.format).join(', ')}').join('; '),
       child: SizedBox(
         height: widget.height,
         child: BarChart(
@@ -87,7 +90,7 @@ class _BarsChartState extends State<BarsChart> {
                 getTooltipColor: (_) => scheme.inverseSurface,
                 fitInsideHorizontally: true,
                 fitInsideVertically: true,
-                getTooltipItem: (g, _, rod, i) => BarTooltipItem(widget.format(widget.bars[g.x].values[i]), style.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w700)),
+                getTooltipItem: (g, _, rod, i) => BarTooltipItem('${widget.bars[g.x].name == null ? '' : '${widget.bars[g.x].name}\n'}${widget.format(widget.bars[g.x].values[i])}', style.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w700)),
               ),
             ),
             barGroups: [

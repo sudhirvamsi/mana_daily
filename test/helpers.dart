@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:maviq/core/database/app_database.dart';
@@ -6,6 +7,7 @@ import 'package:maviq/features/detection/inbox.dart';
 import 'package:maviq/shared/services/app_lock.dart';
 import 'package:maviq/shared/services/app_services.dart';
 import 'package:maviq/shared/services/notification_service.dart';
+import 'package:maviq/shared/services/place_source.dart';
 import 'package:maviq/shared/services/reminder_planner.dart';
 import 'package:maviq/shared/services/step_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,10 +24,50 @@ class FakeSink implements ReminderSink {
 }
 
 class FakeSteps implements StepSource {
+  bool allowed = false, sensor = true;
+
+  /// The phone's since-boot counter. Null stays silent until the next [walk].
+  int? count = 1000;
+  final _live = StreamController<int>.broadcast(sync: true);
+
+  void walk(int steps) => _live.add(count = (count ?? 0) + steps);
+
   @override
-  Future<bool> hasPermission() async => false;
+  Future<bool> hasPermission() async => allowed;
+  @override
+  Future<bool> requestPermission() async => allowed;
+  @override
+  Stream<int> counter() => Stream.multi((c) {
+    if (!sensor) return c.addError(StateError('no sensor'));
+    if (count != null) c.add(count!);
+    final sub = _live.stream.listen(c.add);
+    c.onCancel = sub.cancel;
+  });
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakePlaces implements PlaceSource {
+  bool allowed = true;
+  Spot? at = const Spot(17.4239, 78.4738);
+  String? name = 'Necklace Road, Hyderabad';
+  final _way = StreamController<TrackPoint>.broadcast(sync: true);
+  bool get tracking => _way.hasListener;
+  void move(double lat, double lng, DateTime when, {double accuracy = 8}) => _way.add(TrackPoint(Spot(lat, lng), when, accuracy));
+  @override
+  Stream<TrackPoint> track() => _way.stream;
+  @override
+  Future<bool> hasPermission() async => allowed;
+  int asked = 0;
+  @override
+  Future<bool> requestPermission() async {
+    asked++;
+    return allowed;
+  }
+  @override
+  Future<Spot?> here() async => allowed ? at : null;
+  @override
+  Future<String?> nameOf(Spot s) async => name;
 }
 
 class FakeNotifications extends NotificationService {
@@ -87,7 +129,7 @@ class TestEnv {
 
 /// A real SQLite file in a temp folder. [noIsolate] is needed in widget tests,
 /// whose fake clock never delivers messages from another isolate.
-Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 'messages_asked': true}, bool noIsolate = false}) async {
+Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 'messages_asked': true}, bool noIsolate = false, FakeSteps? steps, FakePlaces? places}) async {
   sqfliteFfiInit();
   SharedPreferences.setMockInitialValues(prefs);
   final dir = Directory.systemTemp.createTempSync('mana_test');
@@ -99,7 +141,8 @@ Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 
     prefs: await SharedPreferences.getInstance(),
     notifications: FakeNotifications(),
     sink: sink,
-    stepSource: FakeSteps(),
+    stepSource: steps ?? FakeSteps(),
+    placeSource: places ?? FakePlaces(),
     documentsDir: () async => dir,
     lock: AppLock(await SharedPreferences.getInstance(), device: FakeDevice(), inline: true),
   );

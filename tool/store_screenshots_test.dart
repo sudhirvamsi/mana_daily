@@ -77,7 +77,7 @@ final _shots = [
     }
     await t.tap(find.text('Calculate'));
   }),
-  _Shot('08_private', 'Your data stays\non your phone', 'No account. No ads. No internet.', _night, (t, s) async {
+  _Shot('08_private', 'Your data stays\non your phone', 'No account. No ads. No tracking.', _night, (t, s) async {
     await _tab(t, s, 'settings');
     s.detailNavigator.currentState!.push(RevealRoute<void>(builder: (_) => const PrivacyScreen()));
   }),

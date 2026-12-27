@@ -127,6 +127,12 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
                       Text(context.t('MAVIQ'), style: text.displaySmall?.copyWith(color: Colors.white)),
                       const SizedBox(height: 4),
                       Text(
+                        context.t('Make Life Smarter'),
+                        textAlign: TextAlign.center,
+                        style: text.titleLarge?.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
                         context.t('Your day, money and health in one place'),
                         textAlign: TextAlign.center,
                         style: text.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.85)),

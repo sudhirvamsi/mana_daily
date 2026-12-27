@@ -4,7 +4,7 @@ typedef Migration = Future<void> Function(DatabaseExecutor db);
 
 /// Migrations keyed by the version they produce. Never edit a released entry:
 /// add the next number instead.
-final Map<int, Migration> appMigrations = {1: _v1, 2: _v2, 3: _v3};
+final Map<int, Migration> appMigrations = {1: _v1, 2: _v2, 3: _v3, 4: _v4, 5: _v5};
 
 /// Every table that holds user data, parents before children.
 const List<String> dataTables = [
@@ -26,6 +26,8 @@ const List<String> dataTables = [
   'health_profiles',
   'water_logs',
   'step_logs',
+  'walks',
+  'walk_points',
   'weight_logs',
   'health_notes',
   'calculation_history',
@@ -34,7 +36,7 @@ const List<String> dataTables = [
 ];
 
 /// Tables added after version 1. A backup made before that does not have them.
-const Map<String, int> tableSince = {'bank_accounts': 2};
+const Map<String, int> tableSince = {'bank_accounts': 2, 'walks': 4, 'walk_points': 5};
 
 /// Bank accounts, and which one a transaction went through.
 Future<void> _v2(DatabaseExecutor db) async {
@@ -46,6 +48,32 @@ Future<void> _v2(DatabaseExecutor db) async {
       created_at TEXT NOT NULL)''');
   await db.execute('ALTER TABLE transactions ADD COLUMN account_id INTEGER REFERENCES bank_accounts(id) ON DELETE SET NULL');
   await db.execute('CREATE INDEX idx_transactions_account ON transactions(account_id)');
+}
+
+/// Walks started with the Start button. Their steps are also in `step_logs`.
+Future<void> _v4(DatabaseExecutor db) => db.execute('''CREATE TABLE walks(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      started_at TEXT NOT NULL,
+      ended_at TEXT NOT NULL,
+      active_seconds INTEGER NOT NULL CHECK(active_seconds >= 0),
+      steps INTEGER NOT NULL CHECK(steps >= 0),
+      start_lat REAL,
+      start_lng REAL,
+      start_place TEXT,
+      end_lat REAL,
+      end_lng REAL,
+      end_place TEXT)''');
+
+/// The way of each walk. Points belong to a walk by its start time, because
+/// they are stored while it is still going on. A new `part` begins after a break.
+Future<void> _v5(DatabaseExecutor db) async {
+  await db.execute('''CREATE TABLE walk_points(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      walk_started TEXT NOT NULL,
+      part INTEGER NOT NULL,
+      lat REAL NOT NULL,
+      lng REAL NOT NULL)''');
+  await db.execute('CREATE INDEX idx_walk_points ON walk_points(walk_started)');
 }
 
 /// Balances are now what was last stated, not worked out, and messages can add

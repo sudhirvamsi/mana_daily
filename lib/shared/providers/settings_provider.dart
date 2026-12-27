@@ -18,6 +18,10 @@ class SettingsProvider extends ChangeNotifier {
   String get userName => _prefs.getString('user_name') ?? '';
   Future<void> setUserName(String v) => _put('user_name', v);
 
+  /// The offer to put walks on a map was answered.
+  bool get walkMapAsked => _prefs.getBool('walk_map_asked') ?? false;
+  Future<void> setWalkMapAsked() => _put('walk_map_asked', true);
+
   /// Whether the first-time questions are done.
   bool get welcomed => _prefs.getBool('welcomed') ?? false;
   Future<void> finishWelcome() => _put('welcomed', true);

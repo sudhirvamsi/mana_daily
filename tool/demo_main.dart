@@ -1,6 +1,6 @@
-// Test data for the emulator only. Never part of the real app, whose entry point
-// is lib/main.dart. Fills an empty app with samples, and refuses if it has data:
-//   flutter build apk --release -t tool/demo_main.dart
+// Test data only. Never part of the real app, whose entry point is lib/main.dart.
+// Fills an empty app with samples and opens it. Existing data is left alone:
+//   flutter run -t tool/demo_main.dart
 // Remove the samples again with: adb shell pm clear com.maviq.app
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:maviq/core/database/app_database.dart';
@@ -17,10 +17,16 @@ import 'package:maviq/features/payments/due_payment.dart';
 import 'package:maviq/features/savings/savings_goal.dart';
 import 'package:maviq/features/shopping/shopping_item.dart';
 import 'package:maviq/features/todo/todo_task.dart';
+import 'package:maviq/features/walking/step_repository.dart';
+import 'package:maviq/features/walking/walk.dart';
 import 'package:maviq/features/weight/weight_log.dart';
+import 'package:maviq/main.dart' as app;
 import 'package:maviq/shared/services/app_services.dart';
+import 'package:maviq/shared/services/place_source.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'demo_routes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,22 +34,63 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final s = AppServices(database: AppDatabase(), prefs: prefs);
   await s.loadAll();
-  String message;
-  try {
-    if (s.transactions.items.isNotEmpty || s.notes.items.isNotEmpty) {
-      message = 'The app already has data. Clear it first.';
-    } else {
-      await fillSamples(s);
-      message = 'Sample data ready';
-    }
-  } catch (e) {
-    message = 'Failed: $e';
+  if (s.transactions.items.isNotEmpty || s.notes.items.isNotEmpty || s.walking.logs.isNotEmpty) {
+    await addSampleRoutes(s); // For samples from before routes were recorded.
+    debugPrint('The app already has data, so no samples were added.');
+  } else {
+    await fillSamples(s);
+    await fillWalks(s);
+    await prefs.setBool('welcomed', true);
+    debugPrint('Sample data ready');
   }
-  runApp(
-    MaterialApp(
-      home: Scaffold(body: Center(child: Text(message))),
-    ),
-  );
+  await s.database.close();
+  await app.main();
+}
+
+/// Two months of steps and some walks. Today stays 100 steps short of the goal,
+/// so adding 100 shows the celebration.
+Future<void> fillWalks(AppServices s) async {
+  final today = dateOnly(DateTime.now());
+  // fillSamples has the last seven days.
+  for (var d = 7; d < 60; d++) {
+    if (d % 11 != 0) await s.walking.addManual(addDays(today, -d), 2600 + (d * 1730) % 6200);
+  }
+  await s.walking.addManual(today, s.profile.profile.stepGoal - 100 - s.walking.stepsOn(today));
+
+  // Around Hyderabad. Names are left out, so the app looks them up itself.
+  const lake = Spot(17.4229, 78.4633), lakeNorth = Spot(17.4311, 78.4655), park = Spot(17.4204, 78.4262), parkEast = Spot(17.4163, 78.4316), old = Spot(17.3616, 78.4747), oldNorth = Spot(17.3713, 78.4766);
+  final repository = StepRepository(s.database);
+  for (final (daysAgo, hour, minutes, steps, start, end) in const [
+    (1, 6, 37, 3900, lake, lakeNorth),
+    (2, 18, 19, 2050, park, parkEast),
+    (4, 7, 42, 4450, old, oldNorth),
+    (5, 19, 12, 1200, null, null), // Location was off.
+    (9, 6, 38, 3900, lakeNorth, lake),
+    (16, 18, 20, 2050, parkEast, park),
+    (34, 7, 43, 4450, oldNorth, old),
+  ]) {
+    final day = addDays(today, -daysAgo), at = DateTime(day.year, day.month, day.day, hour, 10);
+    // Two minutes of rest on the way.
+    await repository.endActiveWalk(at, Walk(startedAt: at, endedAt: at.add(Duration(minutes: minutes + 2)), active: Duration(minutes: minutes), steps: steps, start: start, end: end));
+  }
+  await s.walking.load();
+  await addSampleRoutes(s);
+}
+
+/// Gives sample walks without a route theirs. Knows them by their exact ends.
+Future<void> addSampleRoutes(AppServices s) async {
+  final repository = StepRepository(s.database);
+  for (final w in s.walking.walks) {
+    final a = w.start, b = w.end;
+    if (a == null || b == null || (await repository.route(w.startedAt)).isNotEmpty) continue;
+    for (final (from, to, route) in const [(17.4229, 17.4311, lakeRoute), (17.4204, 17.4163, parkRoute), (17.3616, 17.3713, oldRoute)]) {
+      final there = a.lat == from && b.lat == to, back = a.lat == to && b.lat == from;
+      if (!there && !back) continue;
+      for (final (lat, lng) in there ? route : route.reversed) {
+        await repository.addPoint(w.startedAt, 0, Spot(lat, lng));
+      }
+    }
+  }
 }
 
 Future<void> fillSamples(AppServices s) async {

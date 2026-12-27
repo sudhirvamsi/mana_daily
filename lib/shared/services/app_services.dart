@@ -52,6 +52,7 @@ import 'backup_service.dart';
 import 'notification_service.dart';
 import 'reminder_scheduler.dart';
 import 'share_service.dart';
+import 'place_source.dart';
 import 'step_source.dart';
 
 /// Builds every service and provider once and wires them together.
@@ -62,6 +63,7 @@ class AppServices {
     NotificationService? notifications,
     ReminderSink? sink,
     StepSource? stepSource,
+    PlaceSource? placeSource,
     Future<Directory> Function()? documentsDir,
     AppLock? lock,
     BankInbox? inbox,
@@ -92,7 +94,7 @@ class AppServices {
     loans = LoanProvider(LoanRepository(database));
     profile = HealthProfileProvider(HealthProfileRepository(database));
     water = WaterProvider(WaterRepository(database));
-    walking = WalkingProvider(StepRepository(database), stepSource ?? StepSource(), profile);
+    walking = WalkingProvider(StepRepository(database), stepSource ?? StepSource(), profile, placeSource ?? PlaceSource());
     weights = WeightProvider(WeightRepository(database));
     healthNotes = HealthNoteProvider(HealthNoteRepository(database));
     calculations = CalculationProvider(CalculationRepository(database));

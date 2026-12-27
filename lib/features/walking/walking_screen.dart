@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/motion.dart';
+import '../../core/theme/worlds.dart';
 import '../../core/utils/dates.dart';
 import '../../core/widgets/adaptive.dart';
 import '../../core/widgets/charts.dart';
@@ -10,6 +12,10 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/form_kit.dart';
 import '../../core/widgets/motion_widgets.dart';
 import '../health/health_profile_provider.dart';
+import 'goal_celebration.dart';
+import 'walk_card.dart';
+import 'walk_report_screen.dart';
+import 'walk_tile.dart';
 import 'walking_provider.dart';
 
 class WalkingScreen extends StatelessWidget {
@@ -67,100 +73,120 @@ class WalkingScreen extends StatelessWidget {
     final h = hp.profile;
     final now = DateTime.now();
     final text = Theme.of(context).textTheme;
-    return AppPage(
-      title: context.t('Walking Counter'),
-      actions: [IconButton(tooltip: context.t('Walking settings'), icon: const Icon(Icons.tune_rounded), onPressed: () => _settings(context))],
-      body: LoadGate(
-        providers: [p, hp],
-        builder: (context) {
-          final steps = p.stepsOn(now);
-          final week = [for (var i = 6; i >= 0; i--) addDays(now, -i)];
-          final weekTotal = week.fold(0, (a, d) => a + p.stepsOn(d));
-          return TabletopList(
-            headline: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: ProgressRing(
-                  value: steps / h.stepGoal,
-                  size: 220,
-                  stroke: 16,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.directions_walk_rounded, size: 28, color: AppColors.gold),
-                      FittedBox(child: Text('$steps', style: text.displaySmall)),
-                      Text(context.t('of {n} steps', {'n': h.stepGoal}), style: text.bodyMedium),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            children: staggered([
-              if (p.status == StepStatus.needsPermission)
-                NoticeCard(
-                  context.t('Allow physical activity access so the phone can count your steps. The count stays on this phone.'),
-                  icon: Icons.directions_walk_rounded,
-                  action: context.t('Allow'),
-                  onAction: p.requestPermission,
-                ),
-              if (p.status == StepStatus.noSensor) NoticeCard(context.t('This phone has no step sensor. You can add steps yourself or use Health Connect.'), icon: Icons.sensors_off_rounded),
-              AppCard(
-                child: Column(
-                  children: [
-                    InfoRow(context.t('Distance (estimate)'), '${h.distanceKm(steps).toStringAsFixed(2)} km'),
-                    InfoRow(context.t('Remaining to goal'), steps >= h.stepGoal ? context.t('Goal reached!') : '${h.stepGoal - steps}'),
-                  ],
-                ),
-              ),
-              SectionTitle(context.t('This week')),
-              AppCard(
-                child: Column(
-                  children: [
-                    BarsChart(
-                      bars: [
-                        for (final d in week) ChartBar(context.l10n.weekday(d), [p.stepsOn(d).toDouble()]),
-                      ],
-                      colors: [Theme.of(context).colorScheme.primary],
-                      target: h.stepGoal.toDouble(),
-                      format: (v) => '${v.round()}',
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AppPage(
+          title: context.t('Walking Counter'),
+          actions: [IconButton(tooltip: context.t('Walking settings'), icon: const Icon(Icons.tune_rounded), onPressed: () => _settings(context))],
+          body: LoadGate(
+            providers: [p, hp],
+            builder: (context) {
+              final steps = p.stepsOn(now);
+              final week = [for (var i = 6; i >= 0; i--) addDays(now, -i)];
+              // The lists start afresh each month. Earlier months are in the report.
+              final month = DateTime(now.year, now.month);
+              final walks = p.walks.where((w) => !w.startedAt.isBefore(month)), logs = p.logs.where((l) => !l.date.isBefore(month));
+              final weekTotal = week.fold(0, (a, d) => a + p.stepsOn(d));
+              return TabletopList(
+                headline: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: ProgressRing(
+                      value: steps / h.stepGoal,
+                      size: 220,
+                      stroke: 16,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.directions_walk_rounded, size: 28, color: AppColors.gold),
+                          FittedBox(child: Text('$steps', style: text.displaySmall)),
+                          Text(context.t('of {n} steps', {'n': h.stepGoal}), style: text.bodyMedium),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    InfoRow(context.t('Total steps'), '$weekTotal'),
-                    InfoRow(context.t('Daily average'), '${(weekTotal / 7).round()}'),
-                    InfoRow(context.t('Distance (estimate)'), '${h.distanceKm(weekTotal).toStringAsFixed(1)} km'),
-                    InfoRow(context.t('Days goal reached'), '${week.where((d) => p.stepsOn(d) >= h.stepGoal).length} / 7'),
-                  ],
-                ),
-              ),
-              OutlinedButton.icon(onPressed: () => _manual(context), icon: const Icon(Icons.add_rounded), label: Text(context.t('Add steps'))),
-              const SizedBox(height: 12),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: SwitchListTile(
-                  title: Text(context.t('Use Health Connect')),
-                  subtitle: Text(context.t('Read steps from your watch or other fitness apps instead of the phone sensor.')),
-                  value: h.useHealthConnect,
-                  onChanged: (v) => _toggleHealthConnect(context, v),
-                ),
-              ),
-              SectionTitle(context.t('Walking history')),
-              if (p.logs.isEmpty) NoticeCard(context.t('No steps recorded yet.')),
-              for (final l in p.logs.take(60))
-                AppCard(
-                  key: ValueKey(l.date),
-                  padding: EdgeInsets.zero,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    title: Text(context.l10n.relative(l.date)),
-                    subtitle: Text('${h.distanceKm(l.steps).toStringAsFixed(2)} km'),
-                    trailing: Text('${l.steps}', style: text.titleMedium),
                   ),
                 ),
-              const HealthDisclaimer(),
-            ]),
-          );
-        },
-      ),
+                children: staggered([
+                  if (p.status != StepStatus.noSensor || p.walk != null) const WalkCard(),
+                  if (p.status == StepStatus.needsPermission)
+                    NoticeCard(
+                      context.t('Allow physical activity access so the phone can count your steps. The count stays on this phone.'),
+                      icon: Icons.directions_walk_rounded,
+                      action: context.t('Allow'),
+                      onAction: p.requestPermission,
+                    ),
+                  if (p.status == StepStatus.noSensor) NoticeCard(context.t('This phone has no step sensor. You can add steps yourself or use Health Connect.'), icon: Icons.sensors_off_rounded),
+                  AppCard(
+                    child: Column(
+                      children: [
+                        InfoRow(context.t('Distance (estimate)'), '${h.distanceKm(steps).toStringAsFixed(2)} km'),
+                        InfoRow(context.t('Remaining to goal'), steps >= h.stepGoal ? context.t('Goal reached!') : '${h.stepGoal - steps}'),
+                      ],
+                    ),
+                  ),
+                  if (p.status == StepStatus.counting)
+                    NoticeCard(context.t('Your steps are counted automatically all day, even without starting a walk.'), icon: Icons.check_circle_outline_rounded),
+                  SectionTitle(context.t('This week')),
+                  AppCard(
+                    child: Column(
+                      children: [
+                        BarsChart(
+                          bars: [
+                            for (final d in week) ChartBar(context.l10n.weekday(d), [p.stepsOn(d).toDouble()]),
+                          ],
+                          colors: [Theme.of(context).colorScheme.primary],
+                          target: h.stepGoal.toDouble(),
+                          format: (v) => '${v.round()}',
+                        ),
+                        const SizedBox(height: 8),
+                        InfoRow(context.t('Total steps'), '$weekTotal'),
+                        InfoRow(context.t('Daily average'), '${(weekTotal / 7).round()}'),
+                        InfoRow(context.t('Distance (estimate)'), '${h.distanceKm(weekTotal).toStringAsFixed(1)} km'),
+                        InfoRow(context.t('Days goal reached'), '${week.where((d) => p.stepsOn(d) >= h.stepGoal).length} / 7'),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, RevealRoute<void>(world: World.health, builder: (_) => const WalkReportScreen())),
+                    icon: const Icon(Icons.bar_chart_rounded),
+                    label: Text(context.t('Day, week and month report')),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(onPressed: () => _manual(context), icon: const Icon(Icons.add_rounded), label: Text(context.t('Add steps'))),
+                  const SizedBox(height: 12),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: SwitchListTile(
+                      title: Text(context.t('Use Health Connect')),
+                      subtitle: Text(context.t('Read steps from your watch or other fitness apps instead of the phone sensor.')),
+                      value: h.useHealthConnect,
+                      onChanged: (v) => _toggleHealthConnect(context, v),
+                    ),
+                  ),
+                  if (walks.isNotEmpty) SectionTitle(context.t('Your walks this month')),
+                  for (final w in walks) WalkTile(w, key: ValueKey('walk_${w.id}')),
+                  SectionTitle(context.t('Walking history this month')),
+                  if (logs.isEmpty) NoticeCard(context.t('No steps recorded this month yet.')),
+                  for (final l in logs)
+                    AppCard(
+                      key: ValueKey(l.date),
+                      padding: EdgeInsets.zero,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        title: Text(context.l10n.relative(l.date)),
+                        subtitle: Text('${h.distanceKm(l.steps).toStringAsFixed(2)} km'),
+                        trailing: Text('${l.steps}', style: text.titleMedium),
+                      ),
+                    ),
+                  const HealthDisclaimer(),
+                ]),
+              );
+            },
+          ),
+        ),
+        const GoalCelebration(),
+      ],
     );
   }
 }

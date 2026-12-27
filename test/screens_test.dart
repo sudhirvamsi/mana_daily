@@ -2,10 +2,12 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:maviq/app.dart';
 import 'package:maviq/features/splash/splash_screen.dart';
+import 'package:maviq/core/l10n/l10n.dart';
 import 'package:maviq/core/utils/dates.dart';
 import 'package:maviq/features/accounts/accounts_screen.dart';
 import 'package:maviq/features/accounts/bank_account.dart';
@@ -30,10 +32,19 @@ import 'package:maviq/features/settings/backup_screen.dart';
 import 'package:maviq/features/settings/notification_settings_screen.dart';
 import 'package:maviq/features/shopping/shopping_item.dart';
 import 'package:maviq/features/todo/todo_task.dart';
+import 'package:maviq/features/walking/step_repository.dart';
+import 'package:maviq/features/walking/walk_report_screen.dart';
+import 'package:maviq/features/walking/walk_screen.dart';
 import 'package:maviq/features/weight/weight_log.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
+
+/// Blank map squares instead of downloads.
+class _NoTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) => MemoryImage(TileProvider.transparentImage);
+}
 
 Future<void> seed(TestEnv env) async {
   final s = env.services, now = DateTime.now(), today = dateOnly(now);
@@ -85,7 +96,7 @@ void main() {
     await font.load();
   });
 
-  Future<TestEnv> start(WidgetTester tester, {Size size = const Size(400, 850), double text = 1, bool data = true}) async {
+  Future<TestEnv> start(WidgetTester tester, {Size size = const Size(400, 850), double text = 1, bool data = true, FakeSteps? steps, FakePlaces? places}) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
@@ -95,7 +106,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final env = (await tester.runAsync(() async {
-      final e = await createEnv(noIsolate: true);
+      final e = await createEnv(noIsolate: true, steps: steps, places: places);
       if (data) await seed(e);
       return e;
     }))!;
@@ -333,6 +344,7 @@ void main() {
     await tester.pumpWidget(MaviqApp(services: env.services));
     await tester.pump(const Duration(milliseconds: 1500));
     expect(find.text('MAVIQ'), findsOneWidget);
+    expect(find.text('Make Life Smarter'), findsOneWidget);
     expect(find.text('Add expense'), findsNothing);
     await tester.tapAt(const Offset(200, 300));
     await tester.pumpAndSettle();
@@ -349,6 +361,138 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  testWidgets('a walk is started, paused and ended with buttons', (tester) async {
+    final steps = FakeSteps()..allowed = true;
+    WalkMap.tiles = _NoTiles.new;
+    addTearDown(() => WalkMap.tiles = null);
+    final env = await start(tester, size: const Size(320, 800), text: 1.5, data: false, steps: steps);
+    openToolFromNotification(env.services, 'walking');
+    await settle(tester);
+    await tester.tap(find.text('Start walk'));
+    await settle(tester);
+    steps.walk(1500);
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+    expect(find.text('Walking'), findsOneWidget);
+    expect(find.text('1.05 km'), findsWidgets);
+    await tester.tap(find.text('Pause'));
+    await settle(tester);
+    expect(find.text('Paused'), findsOneWidget);
+    await tester.tap(find.text('End'));
+    await settle(tester);
+    await settle(tester); // The end point and its name come a little later.
+    expect(find.byType(WalkMap), findsOneWidget);
+    expect(find.text('Necklace Road, Hyderabad'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    Navigator.pop(tester.element(find.byType(WalkMap)));
+    await settle(tester);
+    expect(find.text('Start walk'), findsOneWidget);
+    expect(env.services.walking.walks.single.steps, 1500);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    env.services.walking.dispose();
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('location is explained before it is asked for, and only once', (tester) async {
+    final places = FakePlaces()..allowed = false;
+    final env = await start(tester, size: const Size(320, 800), text: 1.5, data: false, steps: FakeSteps()..allowed = true, places: places);
+    openToolFromNotification(env.services, 'walking');
+    await settle(tester);
+    await tester.tap(find.text('Start walk'));
+    await settle(tester);
+    expect(find.text('Show your walks on a map?'), findsOneWidget);
+    expect(env.services.walking.walk, isNull);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(places.asked, 0);
+    expect(find.text('Walking'), findsOneWidget, reason: 'the walk starts without a map');
+    await tester.tap(find.text('End'));
+    await settle(tester);
+    await tester.tap(find.text('Start walk'));
+    await settle(tester);
+    expect(find.text('Show your walks on a map?'), findsNothing);
+    expect(env.services.walking.walk, isNotNull);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    env.services.walking.dispose();
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('walking history starts afresh each month, the data stays', (tester) async {
+    final env = await start(tester, size: const Size(400, 5000), data: false);
+    final now = DateTime.now(), last = DateTime(now.year, now.month, 0);
+    await tester.runAsync(() async {
+      await env.services.walking.addManual(last, 4567);
+      await env.services.walking.addManual(now, 1234);
+    });
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => toolById('walking')!.build(tester.element(find.byType(HomePage)))));
+    await settle(tester);
+    expect(find.widgetWithText(ListTile, '1234'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, '4567'), findsNothing);
+    expect(env.services.walking.stepsOn(last), 4567);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reaching the step goal is celebrated once a day', (tester) async {
+    final env = await start(tester, data: false);
+    final p = env.services.walking;
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
+    openToolFromNotification(env.services, 'walking');
+    await settle(tester);
+    final badge = find.byIcon(Icons.emoji_events_rounded);
+    Future<void> add(int steps) async {
+      await tester.runAsync(() => p.addManual(DateTime.now(), steps));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 1000));
+    }
+
+    await add(5999);
+    expect(badge, findsNothing);
+    await add(1);
+    expect(badge, findsOneWidget);
+    expect(find.text('6000 steps today. Well done!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await settle(tester); // Lets the day be stored before the database is used again.
+    expect(badge, findsNothing);
+    await add(100);
+    expect(badge, findsNothing);
+    expect(await tester.runAsync(StepRepository(env.services.database).goalDay), dateKey(DateTime.now()));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (width, scale) in [(400.0, 1.0), (320.0, 1.5)]) {
+    testWidgets('walking report by day, week and month at $width', (tester) async {
+      final env = await start(tester, size: Size(width, 850), text: scale, data: false);
+      final now = DateTime.now();
+      await tester.runAsync(() async {
+        for (var i = 0; i < 45; i++) {
+          await env.services.walking.addManual(addDays(now, -i), 2500 + (i * 1370) % 5200);
+        }
+      });
+      tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => const WalkReportScreen()));
+      await settle(tester);
+      expect(find.text('Daily average'), findsOneWidget);
+      await tester.tap(find.text('Month'));
+      await settle(tester);
+      expect(find.text(const L10n().month(now)), findsOneWidget);
+      expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right_rounded)).onPressed, isNull, reason: 'no future months');
+      await tester.tap(find.byTooltip('Previous month'));
+      await settle(tester);
+      expect(find.text(const L10n().month(DateTime(now.year, now.month - 1))), findsOneWidget);
+      await tester.tap(find.text('Day'));
+      await settle(tester);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('2500'), findsWidgets);
+      await tester.tap(find.byTooltip('Previous day'));
+      await settle(tester);
+      expect(find.text('Yesterday'), findsOneWidget);
+      await scrollThrough(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('search finds tools', (tester) async {
     await start(tester, data: false);
