@@ -3,49 +3,189 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAVIQ – Privacy Policy</title>
-<meta name="description" content="Privacy policy of the MAVIQ Android app.">
+<title>MAVIQ – Money, health and daily life in one private app</title>
+<meta name="description" content="MAVIQ is a free Android app for expenses, due dates, notes, health and calculators. Your data stays on your phone. Includes the MAVIQ privacy policy.">
+<meta name="theme-color" content="#060912">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/Lexend.ttf" as="font" type="font/ttf" crossorigin>
 <style>
-body{margin:0;background:#eef4fd;color:#14213d;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:40px 20px 64px}
-h1{font-size:2rem;line-height:1.2;margin:0 0 4px}
-h2{font-size:1.2rem;margin:36px 0 8px;color:#12306b}
-p,ul{margin:0 0 12px}ul{padding-left:22px}li{margin-bottom:6px}
-a{color:#0b5cc4}.date{color:#4a5875}
-.short{background:#fff;border-radius:16px;padding:18px 20px;margin:24px 0}
-.short p{margin:0}
+@font-face{font-family:Lexend;src:url(fonts/Lexend.ttf);font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#060912;--ink:#f4f7fd;--dim:#a4aec4;--link:#7db8ff;--gold:#e9bf62;--gut:max(20px,calc((100vw - 1240px)/2));
+--glass:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.05));--rim:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:52px}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{font-weight:600;line-height:1.15;letter-spacing:-.015em}
+img{max-width:100%;display:block}a{color:var(--link)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:8px}
+
+nav{position:sticky;top:0;z-index:20;height:52px;padding-inline:var(--gut);display:flex;align-items:center;gap:30px;background:rgba(10,14,26,.62);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 1px 0 rgba(255,255,255,.09)}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:400;line-height:44px;white-space:nowrap;opacity:.86}nav a:hover{opacity:1}
+nav .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;margin-right:auto;opacity:1}nav .logo img{width:28px;border-radius:7px}
+
+.top{background:radial-gradient(60vw 480px at 88% 0,rgba(28,123,224,.42),transparent),radial-gradient(50vw 460px at 5% 560px,rgba(74,70,200,.34),transparent),radial-gradient(45vw 420px at 70% 900px,rgba(20,138,140,.28),transparent)}
+.view{background:radial-gradient(max(62vw,360px) 70% at 50% 62%,rgba(28,123,224,.5),transparent);position:relative;display:grid;justify-items:center;gap:40px;padding:60px var(--gut);overflow:clip}
+.title{text-align:center}h1{font-size:clamp(76px,15vw,196px);line-height:.95;letter-spacing:-.045em;background:linear-gradient(180deg,#fff 25%,#86b4f2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title strong{display:block;font-size:clamp(19px,2.2vw,28px);font-weight:500;line-height:1.3;margin-top:12px}.title p{color:#bcc7dc;margin-top:6px;font-size:15px}
+.hero .phone{width:min(330px,62vw,calc((100svh - 130px)/2))}
+.lift,.hole{position:absolute;border-radius:7% / 12%}.hole{background:#c3d6f5;box-shadow:inset 0 3px 12px rgba(18,48,107,.35);opacity:0}.lift{background:url(img/home_large.jpg)}
+.more{max-width:430px}.more ul{list-style:none;margin-top:26px}.more li{padding:13px 0;border-top:1px solid rgba(255,255,255,.16);color:#c5cfe3;font-size:15px;line-height:1.45}.more b{display:block;font-size:18px;font-weight:500;color:var(--ink)}
+.live .hero{height:480svh}.live .view{position:sticky;top:52px;height:calc(100svh - 52px);padding-block:0;display:block}
+.live .title{position:absolute;inset:clamp(18px,5svh,54px) 0 auto;padding-inline:20px}
+.live .hero .phone{position:absolute;z-index:1;left:50%;top:50%;margin-left:calc(min(330px,62vw,(100svh - 130px)/2)/-2);margin-top:calc(min(330px,62vw,(100svh - 130px)/2)*-1)}
+.live .more{position:absolute;left:var(--gut);top:50%;translate:0 -50%;width:36vw}
+.shelf{list-style:none;display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--gut);padding:10px var(--gut) 34px;scrollbar-width:none}.shelf::-webkit-scrollbar{display:none}
+.shelf li{flex:none;scroll-snap-align:start}
+.quick{gap:12px;padding-top:70px}.quick a{display:grid;justify-items:center;gap:10px;width:100px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:400}
+.quick img{width:84px;height:84px;padding:12px;border-radius:26px;background:var(--glass);box-shadow:var(--rim);transition:transform .3s}.quick a:hover img{transform:scale(1.06)}
+.two{font-size:clamp(25px,2.7vw,34px)}.two span{color:var(--dim)}
+.head{padding:24px var(--gut) 14px;display:flex;justify-content:space-between;align-items:end;gap:20px}
+.arrows{display:flex;gap:10px}.arrows button{width:46px;height:46px;border:0;border-radius:50%;background:var(--glass);box-shadow:var(--rim);color:var(--ink);font:400 24px/1 Lexend,sans-serif;cursor:pointer}.arrows button:disabled{opacity:.35;cursor:default}
+.card,.card .phone{transition:transform .25s ease-out}.card{width:min(372px,82vw);height:520px;border-radius:30px;padding:30px 28px 0;overflow:hidden;background:radial-gradient(110% 70% at 80% 100%,rgba(var(--c),.95),transparent),linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.05));box-shadow:var(--rim)}
+.card h3{font-size:25px}.card p{color:#cdd6e8;font-size:15px;margin:8px 0 26px}.card .phone{width:250px;margin-inline:auto}
+
+.phone{position:relative;border-radius:38px;padding:8px;background:linear-gradient(145deg,#4b566e,#10141f 30%,#0a0d16 70%,#39435a);box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.22)}
+.phone img{border-radius:31px;width:100%;height:auto}.phone .screen{position:relative;transform-style:preserve-3d}
+.p3{transform-style:preserve-3d}.p3>i{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,#8592ad,#3a455c 25%,#5b6880 60%,#2a3347)}
+.p3>.back{background:linear-gradient(150deg,#1d3f7d,#0c1734 60%,#14264d);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);display:grid;place-items:center}.p3>.back img{width:34%;border-radius:26%}
+.back::before{content:"";position:absolute;top:5%;left:9%;width:24%;height:21%;border-radius:32px;background:radial-gradient(circle at 50% 27%,#05070d 0 17%,#6a7894 18% 21%,transparent 22%),radial-gradient(circle at 50% 73%,#05070d 0 17%,#6a7894 18% 21%,transparent 22%),rgba(255,255,255,.12)}
+.dim,.ring{position:absolute;inset:0;border-radius:31px;opacity:0;pointer-events:none}.dim{background:#050a18}.ring{inset:-8px;border-radius:38px;box-shadow:0 0 0 3px rgba(var(--c),1),0 0 60px 8px rgba(var(--c),.9)}
+.phone::after{content:"";position:absolute;top:17px;left:50%;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#080b13;transform:translateZ(.6px)}
+
+.pin{background:radial-gradient(max(60vw,340px) 62vh at 50% 52%,rgba(var(--c),.42),transparent);padding:56px var(--gut);display:flex;flex-direction:column;align-items:center;gap:26px}
+.pin h2{text-align:center}
+.stage{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(24px,5vw,80px)}
+.stage .phone{width:min(300px,calc((100svh - 220px)/2));z-index:1}
+.stage ul{list-style:none;display:grid;gap:14px;position:relative;z-index:2}
+.stage ul:first-child{justify-items:end}
+.stage ul>li{width:100%;max-width:330px;display:flex;align-items:center;gap:14px;padding:12px 18px 12px 12px;border-radius:24px;background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.08) 60%),linear-gradient(rgba(var(--c),.42),rgba(var(--c),.42)),rgba(13,19,36,.94);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.4)}
+.stage ul>li img{flex:none;width:56px;height:56px;padding:6px;border-radius:17px;background:rgba(6,9,18,.42)}
+.stage h3{font-size:17px}.stage p{font-size:14px;line-height:1.35;color:#dbe3f2;margin-top:4px}
+.how{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.4;color:#dbe3f2}.guide{display:none}
+.live .how{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.live .guide{display:block;order:3;width:min(1080px,100%);min-height:92px;padding:14px 24px 16px;border-radius:26px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.07));box-shadow:var(--rim)}
+.guide div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 20px}.guide b{font-weight:600;font-size:18px;color:var(--gold)}.guide small{font-size:13px;color:#c5cfe3}
+.demo{position:absolute;inset:0;border-radius:31px;overflow:hidden}.demo img{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.finger{position:absolute;width:15%;aspect-ratio:1;margin:-7.5%;border-radius:50%;opacity:0;pointer-events:none;background:rgba(255,255,255,.55);box-shadow:0 0 0 2px #0b1226,0 0 0 5px rgba(233,191,98,.95),0 8px 18px rgba(0,0,0,.45);transition:left .6s cubic-bezier(.4,0,.2,1),top .6s cubic-bezier(.4,0,.2,1),opacity .25s;left:50%;top:60%}
+.guide li{opacity:.5;transition:opacity .3s}.guide li.now,.guide li.done{opacity:1}.guide li.now::before{outline:2px solid var(--gold);outline-offset:2px}
+.guide ol{list-style:none;counter-reset:s;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px}
+.guide li{counter-increment:s;display:flex;gap:10px;font-size:15px;line-height:1.35;font-weight:400}
+.guide li::before{content:counter(s);flex:none;width:23px;height:23px;border-radius:50%;background:rgba(var(--c),1);display:grid;place-items:center;font-size:13px;font-weight:600}
+.live .stage ul>li{cursor:pointer}.live .stage ul>li.on{outline:2px solid var(--gold);outline-offset:2px}
+.live .stage .phone{width:min(290px,calc((100svh - 322px)/2))}
+@media(max-height:820px) and (min-width:861px){.live .pin{gap:16px;padding-block:14px}.live .stage ul{gap:10px}.live .stage ul>li{padding:8px 14px 8px 9px;border-radius:20px}.live .stage ul>li img{width:46px;height:46px;border-radius:14px}.live .stage p{font-size:13px;margin-top:2px}.live .stage h3{font-size:16px}.live .stage .phone{width:calc((100svh - 270px)/2)}}
+.live .scene{height:calc(210svh + var(--n)*40svh)}
+.live .pin{position:sticky;top:52px;height:calc(100svh - 52px);justify-content:center;padding-block:20px;overflow:clip}
+.live .stage ul>li,.live .phone.p3{will-change:transform}
+
+.calc{padding:90px var(--gut);display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:center;background:radial-gradient(50vw 460px at 75% 50%,rgba(113,89,227,.42),transparent)}
+.calc>div:first-child p{color:var(--dim);margin-top:14px;max-width:44ch}
+.panel{padding:clamp(22px,3vw,36px);border-radius:32px;background:var(--glass);box-shadow:var(--rim)}
+label{display:flex;justify-content:space-between;gap:12px;font-weight:400;font-size:15px}label output{font-weight:600}
+input{width:100%;height:44px;margin:0 0 10px;accent-color:#9d8bff;cursor:pointer}
+.emi{border-top:1px solid rgba(255,255,255,.16);padding-top:18px;margin-top:8px}.emi b{display:block;font-size:clamp(34px,4.4vw,50px);font-weight:600;line-height:1.15;letter-spacing:-.02em}.emi small{font-size:14px;color:#c5cfe3}
+
+.safe{padding:60px var(--gut);background:radial-gradient(60vw 460px at 15% 40%,rgba(28,123,224,.32),transparent)}
+.safe ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:28px}.safe li{padding:26px 24px 30px;border-radius:28px;background:var(--glass);box-shadow:var(--rim)}
+.safe svg{width:38px;height:38px;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:34px;display:block}.safe h3{font-size:19px}.safe p{font-size:15px;line-height:1.5;color:#c5cfe3;margin-top:8px}
+.policy{padding:50px var(--gut) 90px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:32px;align-items:start}
+.policy>h2{position:sticky;top:84px}.policy .panel{font-size:16px;overflow-wrap:anywhere}
+.policy h3{font-size:20px;margin:36px 0 10px}.policy p,.policy ul{margin-bottom:12px;color:#d3dbea;max-width:70ch}.policy ul{padding-left:20px}.policy li{margin-bottom:8px}.policy strong{font-weight:600;color:var(--ink)}
+.policy .short{margin:18px 0 22px;padding:18px 20px;border-radius:20px;background:rgba(28,123,224,.22)}.policy .short p{margin:0}
+footer{background:#0c101c;padding:44px var(--gut);font-size:14px;color:var(--dim)}
+footer div{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding-bottom:26px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.12)}
+footer h2{font-size:14px;color:var(--ink);margin-bottom:6px}footer a{display:block;width:fit-content;color:var(--dim);text-decoration:none;line-height:32px}footer a:hover{color:var(--ink);text-decoration:underline}
+
+@media(max-width:860px){
+nav{gap:18px}.live .more{left:20px;right:20px;width:auto;max-width:none;top:18px;translate:none}.more ul{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.more li{padding:8px 0;font-size:13px}.more b{font-size:15px}nav a:not(.logo,.keep){display:none}
+.card{height:480px}
+.pin{gap:12px;padding-inline:14px}.pin h2{font-size:22px}
+.stage{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.stage .phone{order:-1;flex:none;width:min(230px,calc((100svh - 462px)/2));min-width:112px;margin-inline:30%;border-radius:26px;padding:5px}.stage .phone img{border-radius:21px}.stage .phone::after{top:10px;width:7px;height:7px}
+.stage ul{display:contents}
+.stage ul>li{position:relative;z-index:2;width:calc((100% - 20px)/3);max-width:170px;flex-direction:column;text-align:center;gap:5px;padding:8px 4px 9px;border-radius:18px}
+.stage ul>li img{width:42px;height:42px;padding:4px;border-radius:13px}.stage h3{font-size:13px;font-weight:500;letter-spacing:0;min-height:2.3em;display:grid;place-items:center}.stage ul>li p{display:none}
+.live .stage .phone{width:min(250px,calc((100svh - 384px)/2))}.live .stage .phone::after{display:none}.live .pin{gap:10px;padding-block:10px}.live .pin h2 span{display:none}
+.live .guide{order:0;flex:none;min-height:112px;padding:9px 14px 10px;border-radius:20px}.guide b{font-size:15px}.guide ol{grid-template-columns:minmax(0,1fr);gap:4px;margin-top:5px}.guide li{font-size:13.5px;line-height:1.3;gap:8px}.guide li::before{width:18px;height:18px;font-size:12px}
+.live .stage ul>li{width:52px;padding:4px;border-radius:16px}.live .stage ul>li img{width:44px;height:44px;border-radius:12px}.live .stage{gap:8px}
+.live .stage h3{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+html:not(.live) .stage ul>li{width:100%;max-width:520px;flex-direction:row;text-align:left;gap:14px;padding:12px}html:not(.live) .stage h3{display:block;min-height:0;font-size:16px}
+.calc,.policy{grid-template-columns:minmax(0,1fr)}.calc{padding-block:60px}.policy>h2{position:static}.safe ul{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.arrows{display:none}.safe ul{grid-template-columns:1fr}.safe svg{margin-bottom:16px}footer div{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.quick img{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<h1>MAVIQ Privacy Policy</h1>
-<p class="date">Effective 27 December 2026</p>
+<nav aria-label="Main"><a class="logo" href="#top"><img src="img/icon.png" alt="" width="28" height="28">MAVIQ</a><a href="#money">Money</a><a href="#daily">Daily Life</a><a href="#health">Health</a><a href="#calculators">Calculators</a><a class="keep" href="#privacy">Privacy</a></nav>
+<main id="top">
+<!-- When the app is live, link this to https://play.google.com/store/apps/details?id=com.maviq.app -->
+<header class="hero"><div class="view"><div class="title"><h1>MAVIQ</h1><strong>Money, health and daily life in one private app.</strong><p>Free for Android 8 and later. Coming soon to Google Play.</p></div>
+<div class="phone p3"><i style="transform:translateZ(-2.5px)"></i><i style="transform:translateZ(-5.0px)"></i><i style="transform:translateZ(-7.5px)"></i><i style="transform:translateZ(-10.0px)"></i><i style="transform:translateZ(-12.5px)"></i><i style="transform:translateZ(-15.0px)"></i><i style="transform:translateZ(-17.5px)"></i><i style="transform:translateZ(-20.0px)"></i><i class="back" style="transform:translateZ(-21px) rotateY(180deg)"><img src="img/icon.png" alt="" width="192" height="192"></i><div class="screen"><img src="img/home_large.jpg" alt="MAVIQ home screen" width="950" height="1900"><div class="hole" style="left:3.97%;top:15.74%;width:92.06%;height:28.68%;border-radius:8.3% / 13.3%"></div><div class="hole" style="left:3.97%;top:46.03%;width:44.71%;height:7.79%;border-radius:15.8% / 45.3%"></div><div class="hole" style="left:51.32%;top:46.03%;width:44.71%;height:7.79%;border-radius:15.8% / 45.3%"></div><div class="hole" style="left:3.97%;top:55.29%;width:92.06%;height:19.71%;border-radius:8.3% / 19.4%"></div><div class="hole" style="left:3.53%;top:90.88%;width:92.94%;height:8.53%;border-radius:7.6% / 41.4%"></div><div class="lift" style="left:3.97%;top:15.74%;width:92.06%;height:28.68%;border-radius:8.3% / 13.3%;background-size:108.63% 348.72%;background-position:50.00% 22.06%"></div><div class="lift" style="left:3.97%;top:46.03%;width:44.71%;height:7.79%;border-radius:15.8% / 45.3%;background-size:223.68% 1283.02%;background-position:7.18% 49.92%"></div><div class="lift" style="left:51.32%;top:46.03%;width:44.71%;height:7.79%;border-radius:15.8% / 45.3%;background-size:223.68% 1283.02%;background-position:92.82% 49.92%"></div><div class="lift" style="left:3.97%;top:55.29%;width:92.06%;height:19.71%;border-radius:8.3% / 19.4%;background-size:108.63% 507.46%;background-position:50.00% 68.86%"></div><div class="lift" style="left:3.53%;top:90.88%;width:92.94%;height:8.53%;border-radius:7.6% / 41.4%;background-size:107.59% 1172.41%;background-position:50.00% 99.36%"></div></div></div>
+<div class="more"><h2 class="two">One screen. <span>Your whole day.</span></h2><ul><li><b>This month</b>Income, expense and what is left</li><li><b>Quick add</b>A due date or a note in one tap</li><li><b>Bank accounts</b>Every balance together</li><li><b>Five simple tabs</b>Everything else, close by</li></ul></div></div></header>
+<div class="top">
+<ul class="shelf quick"><li><a href="#money"><img src="img/icons/expenses.svg" alt="" width="64" height="64">Expenses</a></li><li><a href="#money"><img src="img/icons/accounts.svg" alt="" width="64" height="64">Banks</a></li><li><a href="#money"><img src="img/icons/payments.svg" alt="" width="64" height="64">Due Dates</a></li><li><a href="#money"><img src="img/icons/savings.svg" alt="" width="64" height="64">Savings</a></li><li><a href="#daily"><img src="img/icons/todo.svg" alt="" width="64" height="64">To-do</a></li><li><a href="#daily"><img src="img/icons/medicine.svg" alt="" width="64" height="64">Medicine</a></li><li><a href="#daily"><img src="img/icons/birthdays.svg" alt="" width="64" height="64">Birthdays</a></li><li><a href="#health"><img src="img/icons/walking.svg" alt="" width="64" height="64">Walking</a></li><li><a href="#health"><img src="img/icons/water.svg" alt="" width="64" height="64">Water</a></li><li><a href="#calculators"><img src="img/icons/emi.svg" alt="" width="64" height="64">EMI</a></li><li><a href="#calculators"><img src="img/icons/gst.svg" alt="" width="64" height="64">GST</a></li></ul>
+<div class="head"><h2 class="two">Take a look. <span>Made to be clear at a glance.</span></h2><div class="arrows"><button type="button" aria-label="Previous" disabled>‹</button><button type="button" aria-label="Next">›</button></div></div>
+<ul class="shelf" id="cards"><li class="card" style="--c:28,123,224"><h3>Your whole day on one screen</h3><p>Balance, banks and what is due next</p><div class="phone"><img src="img/home.jpg" alt="Home screen" width="640" height="1280"></div></li><li class="card" style="--c:113,89,227"><h3>Never miss a due date</h3><p>Overdue, today and upcoming, sorted</p><div class="phone"><img src="img/payments.jpg" alt="Due dates screen" width="640" height="1280"></div></li><li class="card" style="--c:20,138,140"><h3>See where the month went</h3><p>Clear charts for every category</p><div class="phone"><img src="img/reports.jpg" alt="Monthly report screen" width="640" height="1280"></div></li><li class="card" style="--c:70,96,150"><h3>It stays on your phone</h3><p>No account, no ads, no tracking</p><div class="phone"><img src="img/private.jpg" alt="Privacy screen" width="640" height="1280"></div></li></ul>
+</div>
+<section class="scene" id="money" style="--c:28,123,224;--n:9"><div class="pin">
+<h2 class="two">Money. <span>Every rupee, in its place.</span></h2>
+<div class="guide" aria-hidden="true"><div><b>Scroll to bring out each service</b><small>Pause to watch its demo</small></div><ol></ol></div>
+<div class="stage"><ul><li data-id="expenses"><img src="img/icons/expenses.svg" alt="" width="64" height="64"><div><h3>Income &amp; Expenses</h3><p>Cash, UPI and bank, by month</p><ol class="how"><li>Tap Add</li><li>Enter the amount and pick a category</li><li>Tap Save. Your balance updates at once</li></ol></div></li><li data-id="accounts"><img src="img/icons/accounts.svg" alt="" width="64" height="64"><div><h3>Bank Accounts</h3><p>All your balances together</p><ol class="how"><li>Tap Add bank</li><li>Enter the bank name, last 4 digits and balance</li><li>Tap Save. All balances show together</li></ol></div></li><li data-id="tracker"><img src="img/icons/tracker.svg" alt="" width="64" height="64"><div><h3>Payment Tracker</h3><p>PhonePe, Google Pay, Paytm</p><ol class="how"><li>Turn on tracking once</li><li>Pay as usual. Payments appear by themselves</li><li>If one needs checking, tap Add, then Save</li></ol></div></li><li data-id="messages"><img src="img/icons/messages.svg" alt="" width="64" height="64"><div><h3>Bank Messages</h3><p>Payments read from alerts, if you allow it</p><ol class="how"><li>Tap Paste a bank message, or turn on automatic reading</li><li>Paste the message and tap Read it</li><li>Check it, tap Add, then Save</li></ol></div></li><li data-id="payments"><img src="img/icons/payments.svg" alt="" width="64" height="64"><div><h3>Due Dates</h3><p>Bills, rent and EMI on time</p><ol class="how"><li>Tap Add due date</li><li>Enter what it is for, the amount and the date</li><li>Tap Mark as paid when it is done</li></ol></div></li></ul><div class="phone p3"><i style="transform:translateZ(-2.5px)"></i><i style="transform:translateZ(-5.0px)"></i><i style="transform:translateZ(-7.5px)"></i><i style="transform:translateZ(-10.0px)"></i><i style="transform:translateZ(-12.5px)"></i><i style="transform:translateZ(-15.0px)"></i><i style="transform:translateZ(-17.5px)"></i><i style="transform:translateZ(-20.0px)"></i><i class="back" style="transform:translateZ(-21px) rotateY(180deg)"><img src="img/icon.png" alt="" width="192" height="192"></i><div class="screen"><img src="img/expenses.jpg" alt="Income and expenses screen" width="640" height="1280"><div class="demo"></div><div class="dim"></div><div class="ring"></div><div class="finger"></div></div></div><ul><li data-id="budgets"><img src="img/icons/budgets.svg" alt="" width="64" height="64"><div><h3>Monthly Budget</h3><p>A limit, and an alert near it</p><ol class="how"><li>Tap Set budget</li><li>Choose a category and the most you want to spend</li><li>Watch how much is used. Alerts come at 80% and 100%</li></ol></div></li><li data-id="savings"><img src="img/icons/savings.svg" alt="" width="64" height="64"><div><h3>Savings Tracker</h3><p>Goals you can watch grow</p><ol class="how"><li>Tap New goal, or open one</li><li>Tap Add savings and enter the amount</li><li>See how close you are</li></ol></div></li><li data-id="loans"><img src="img/icons/loans.svg" alt="" width="64" height="64"><div><h3>Loan Details</h3><p>What is paid, what is left</p><ol class="how"><li>Tap Add loan, or open one</li><li>Tap Record payment after each EMI</li><li>See exactly what is left to pay</li></ol></div></li><li data-id="reports"><img src="img/icons/reports.svg" alt="" width="64" height="64"><div><h3>Monthly Reports</h3><p>Charts to share as PDF</p><ol class="how"><li>See income, expenses and savings</li><li>Scroll for categories and the last 6 months</li><li>Tap Share PDF to send it</li></ol></div></li></ul></div>
+</div></section>
+<section class="scene" id="daily" style="--c:216,101,28;--n:5"><div class="pin">
+<h2 class="two">Daily Life. <span>Remember less. Do more.</span></h2>
+<div class="guide" aria-hidden="true"><div><b>Scroll to bring out each service</b><small>Pause to watch its demo</small></div><ol></ol></div>
+<div class="stage"><ul><li data-id="todo"><img src="img/icons/todo.svg" alt="" width="64" height="64"><div><h3>To-do List</h3><p>Tasks with reminders</p><ol class="how"><li>Tap Add task</li><li>Write the task and set its priority</li><li>Tick it off when it is done</li></ol></div></li><li data-id="notes"><img src="img/icons/notes.svg" alt="" width="64" height="64"><div><h3>Personal Notes</h3><p>Write it down, find it fast</p><ol class="how"><li>Tap Add note</li><li>Write a title and your note</li><li>Tap Save. Search finds it any time</li></ol></div></li><li data-id="shopping"><img src="img/icons/shopping.svg" alt="" width="64" height="64"><div><h3>Shopping List</h3><p>Tick items off as you buy</p><ol class="how"><li>Tap Add item</li><li>Enter the quantity, and a price if you like</li><li>Tick items off while you shop</li></ol></div></li></ul><div class="phone p3"><i style="transform:translateZ(-2.5px)"></i><i style="transform:translateZ(-5.0px)"></i><i style="transform:translateZ(-7.5px)"></i><i style="transform:translateZ(-10.0px)"></i><i style="transform:translateZ(-12.5px)"></i><i style="transform:translateZ(-15.0px)"></i><i style="transform:translateZ(-17.5px)"></i><i style="transform:translateZ(-20.0px)"></i><i class="back" style="transform:translateZ(-21px) rotateY(180deg)"><img src="img/icon.png" alt="" width="192" height="192"></i><div class="screen"><img src="img/daily.jpg" alt="Daily Life screen" width="640" height="1280"><div class="demo"></div><div class="dim"></div><div class="ring"></div><div class="finger"></div></div></div><ul><li data-id="birthdays"><img src="img/icons/birthdays.svg" alt="" width="64" height="64"><div><h3>Birthday Reminders</h3><p>Never miss a wish</p><ol class="how"><li>Tap Add birthday</li><li>Enter the name and date of birth</li><li>Tap Save. A reminder comes every year</li></ol></div></li><li data-id="medicine"><img src="img/icons/medicine.svg" alt="" width="64" height="64"><div><h3>Medicine Reminders</h3><p>Every dose, on time</p><ol class="how"><li>Tap Add medicine</li><li>Enter the dosage and times, then save</li><li>Tap Taken after each dose</li></ol></div></li></ul></div>
+</div></section>
+<section class="scene" id="health" style="--c:20,138,98;--n:5"><div class="pin">
+<h2 class="two">Health. <span>Small steps, every day.</span></h2>
+<div class="guide" aria-hidden="true"><div><b>Scroll to bring out each service</b><small>Pause to watch its demo</small></div><ol></ol></div>
+<div class="stage"><ul><li data-id="walking"><img src="img/icons/walking.svg" alt="" width="64" height="64"><div><h3>Walking Counter</h3><p>Steps, and routes of your walks</p><ol class="how"><li>Steps are counted by themselves all day</li><li>Tap Start walk when you go for a walk</li><li>Open the report for your day, week or month</li></ol></div></li><li data-id="water"><img src="img/icons/water.svg" alt="" width="64" height="64"><div><h3>Water Intake</h3><p>Glass by glass to your goal</p><ol class="how"><li>Open Water Intake to see today</li><li>Tap 1 glass each time you drink</li><li>Watch the level rise to your goal</li></ol></div></li><li data-id="weight"><img src="img/icons/weight.svg" alt="" width="64" height="64"><div><h3>Weight Tracker</h3><p>See the change over time</p><ol class="how"><li>Tap Record weight</li><li>Enter your weight and save</li><li>See the change on the chart</li></ol></div></li></ul><div class="phone p3"><i style="transform:translateZ(-2.5px)"></i><i style="transform:translateZ(-5.0px)"></i><i style="transform:translateZ(-7.5px)"></i><i style="transform:translateZ(-10.0px)"></i><i style="transform:translateZ(-12.5px)"></i><i style="transform:translateZ(-15.0px)"></i><i style="transform:translateZ(-17.5px)"></i><i style="transform:translateZ(-20.0px)"></i><i class="back" style="transform:translateZ(-21px) rotateY(180deg)"><img src="img/icon.png" alt="" width="192" height="192"></i><div class="screen"><img src="img/health.jpg" alt="Health screen" width="640" height="1280"><div class="demo"></div><div class="dim"></div><div class="ring"></div><div class="finger"></div></div></div><ul><li data-id="bmi"><img src="img/icons/bmi.svg" alt="" width="64" height="64"><div><h3>BMI Calculator</h3><p>From your height and weight</p><ol class="how"><li>Enter your height</li><li>Enter your weight and tap Calculate</li><li>See your BMI and its category</li></ol></div></li><li data-id="health_notes"><img src="img/icons/health_notes.svg" alt="" width="64" height="64"><div><h3>Health Notes</h3><p>Symptoms and doctor visits</p><ol class="how"><li>Tap Add note</li><li>Write the symptoms and how bad it was</li><li>Show the dates to your doctor</li></ol></div></li></ul></div>
+</div></section>
+<section class="scene" id="calculators" style="--c:113,89,227;--n:7"><div class="pin">
+<h2 class="two">Smart Calculators. <span>The answer, in seconds.</span></h2>
+<div class="guide" aria-hidden="true"><div><b>Scroll to bring out each service</b><small>Pause to watch its demo</small></div><ol></ol></div>
+<div class="stage"><ul><li data-id="emi"><img src="img/icons/emi.svg" alt="" width="64" height="64"><div><h3>EMI</h3><p>Monthly cost of a loan</p><ol class="how"><li>Enter the loan amount and yearly rate</li><li>Enter the duration and tap Calculate</li><li>See the EMI and the total interest</li></ol></div></li><li data-id="gst"><img src="img/icons/gst.svg" alt="" width="64" height="64"><div><h3>GST</h3><p>CGST, SGST and IGST</p><ol class="how"><li>Enter the amount</li><li>Choose the GST rate and tap Calculate</li><li>See the total, CGST and SGST</li></ol></div></li><li data-id="interest"><img src="img/icons/interest.svg" alt="" width="64" height="64"><div><h3>Interest</h3><p>Simple and compound</p><ol class="how"><li>Choose Simple or Compound, enter the amount</li><li>Enter the rate and time, tap Calculate</li><li>See the interest and the total</li></ol></div></li><li data-id="percentage"><img src="img/icons/percentage.svg" alt="" width="64" height="64"><div><h3>Percentage</h3><p>Marks, shares and more</p><ol class="how"><li>Choose what you want to find</li><li>Enter the two numbers and tap Calculate</li><li>See the answer</li></ol></div></li></ul><div class="phone p3"><i style="transform:translateZ(-2.5px)"></i><i style="transform:translateZ(-5.0px)"></i><i style="transform:translateZ(-7.5px)"></i><i style="transform:translateZ(-10.0px)"></i><i style="transform:translateZ(-12.5px)"></i><i style="transform:translateZ(-15.0px)"></i><i style="transform:translateZ(-17.5px)"></i><i style="transform:translateZ(-20.0px)"></i><i class="back" style="transform:translateZ(-21px) rotateY(180deg)"><img src="img/icon.png" alt="" width="192" height="192"></i><div class="screen"><img src="img/emi.jpg" alt="EMI calculator screen" width="640" height="1280"><div class="demo"></div><div class="dim"></div><div class="ring"></div><div class="finger"></div></div></div><ul><li data-id="discount"><img src="img/icons/discount.svg" alt="" width="64" height="64"><div><h3>Discount</h3><p>The real sale price</p><ol class="how"><li>Enter the original price</li><li>Enter the discount and tap Calculate</li><li>See what you pay and what you save</li></ol></div></li><li data-id="age"><img src="img/icons/age.svg" alt="" width="64" height="64"><div><h3>Age</h3><p>Years, months and days</p><ol class="how"><li>Pick the date of birth</li><li>Tap Calculate</li><li>See the age and the next birthday</li></ol></div></li><li data-id="date_difference"><img src="img/icons/date_difference.svg" alt="" width="64" height="64"><div><h3>Date Difference</h3><p>Days between two dates</p><ol class="how"><li>Pick the two dates</li><li>Tap Calculate</li><li>See the days, weeks and months</li></ol></div></li></ul></div>
+</div></section>
+<section class="calc"><div><h2 class="two">Try it here. <span>Plan a loan before you take it.</span></h2><p>Move the sliders to see the monthly EMI. The app adds GST, interest, age and more, and works without the internet.</p></div>
+<div class="panel"><label for="amt">Loan amount <output id="amtO" for="amt">₹5,00,000</output></label><input id="amt" type="range" min="50000" max="5000000" step="50000" value="500000">
+<label for="rate">Interest per year <output id="rateO" for="rate">9.5%</output></label><input id="rate" type="range" min="5" max="24" step="0.1" value="9.5">
+<label for="yrs">Duration <output id="yrsO" for="yrs">5 years</output></label><input id="yrs" type="range" min="1" max="30" value="5">
+<div class="emi">Monthly EMI<b id="emiO">₹10,501</b><small id="totO">Total interest ₹1,30,056</small></div></div></section>
+<section class="safe"><h2 class="two">Private by design. <span>Your data is yours.</span></h2><ul>
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M9.500 12l2 2 3.500-4"/></svg><h3>On your phone</h3><p>No account, no ads and no tracking. What you enter is not sent to us.</p></li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.500v2"/></svg><h3>Locked by you</h3><p>Open the app with a PIN, your fingerprint or your face.</p></li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="5" width="19" height="14" rx="3"/><path d="M2.500 10h19M6 15h4"/></svg><h3>Card details encrypted</h3><p>Full account and card numbers are encrypted and left out of backups.</p></li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10 5.300A10 10 0 0 1 22 12a14 14 0 0 1-2.500 3.300M6.500 7A14 14 0 0 0 2 12a10.500 10.500 0 0 0 14.500 5.500M10 10a3 3 0 0 0 4 4"/></svg><h3>Hidden from others</h3><p>Screenshots and screen recording are blocked across the app.</p></li></ul></section>
+<section class="policy" id="privacy"><h2 class="two">MAVIQ Privacy Policy</h2><div class="panel">
+<p class="date">Effective 28 December 2026</p>
 <div class="short"><p><strong>In short:</strong> everything you enter stays on your phone. The app has no account, no ads and no tracking. It uses the internet only to show the map and place names of walks you record. The developer never receives your data.</p></div>
 
 <p>This policy covers the MAVIQ app for Android (com.maviq.app), published by the developer sudhirvamsi.</p>
 
-<h2>What the app stores on your phone</h2>
+<h3>What the app stores on your phone</h3>
 <ul>
 <li>Your name, if you enter one, and your settings.</li>
 <li>Notes, tasks, shopping lists, birthdays and medicine reminders.</li>
 <li>Money records: income, expenses, budgets, savings, loans, due dates, and bank names with the last digits of account numbers and the last known balance.</li>
+<li>Account and card numbers, expiry date and CVC, only if you choose to enter them. See Security below.</li>
 <li>Health records: water, weight, BMI and step counts.</li>
 <li>Walks you start with the Start button: time, steps and, if you allow location, where the walk started and ended and the route between.</li>
 </ul>
 <p>This data is used only to show you the app's features. It is not sent to the developer. It is not sent to anyone else either, except as described under Walk maps.</p>
 
-<h2>Bank messages (optional)</h2>
+<h3>Bank and payment messages (optional)</h3>
 <p>This is off until you agree in the app and also allow notification access in Android settings. The app does not ask for SMS permission.</p>
 <ul>
-<li>When it is on, the app looks at notifications from your SMS app, also while MAVIQ is closed. Payment apps and email apps are included only if you turn them on.</li>
-<li>It looks for bank transactions, balances and EMI notices. Other messages and one-time passwords are dropped and not stored.</li>
-<li>The text of a bank message is deleted once it has been read. If a message needs your review, its text is kept until you add or skip it.</li>
-<li>To avoid adding the same message twice, a code made from the message, without its text, is kept for about 60 days.</li>
+<li>When it is on, the app looks at notifications from your SMS app and from payment apps such as PhonePe, Google Pay and Paytm, also while MAVIQ is closed. You can turn off payment apps, all together or one by one. Email apps are included only if you turn them on.</li>
+<li>It looks for payments, refunds, failed payments, balances and EMI notices. Other messages and one-time passwords are dropped and not stored.</li>
+<li>The text of a payment's message is kept with the payment, so that you can check it. It stays only on your phone and is never part of a backup or an export. It is deleted when you delete the payment, or when you choose Delete message texts in the app. The text of other messages is deleted once it has been read, or once you have reviewed it.</li>
+<li>To avoid adding the same message twice, a code made from the message, without its text, is kept for at least 60 days.</li>
 <li>You can also share or paste a message into the app yourself.</li>
 <li>You can turn this off at any time in the app or in Android settings.</li>
 </ul>
 
-<h2>Walk maps (optional)</h2>
+<h3>Walk maps (optional)</h3>
 <ul>
 <li>The app explains this and asks for location the first time you tap Start walk. You can refuse and still record walks, without a map.</li>
 <li>From when you tap Start walk until you pause or end the walk, the app records your route, also while the screen is off or another app is open. A notification is shown for as long as this goes on. Your location is not read at any other time.</li>
@@ -55,10 +195,10 @@ a{color:#0b5cc4}.date{color:#4a5875}
 <li>Deleting a walk deletes its location and route from the app. Backups and exports you make include the start and end points and routes of your walks.</li>
 </ul>
 
-<h2>Permissions</h2>
+<h3>Permissions</h3>
 <ul>
 <li><strong>Notifications, alarms, vibration and start after reboot:</strong> to show the reminders you set and your budget alerts on time, and that a walk is being recorded.</li>
-<li><strong>Foreground service:</strong> to keep recording the route of a walk you started while the screen is off.</li>
+<li><strong>Foreground service:</strong> to keep recording the route of a walk you started while the screen is off, and to keep a reminder ringing until you stop it.</li>
 <li><strong>Notification access:</strong> only for the optional bank messages feature above.</li>
 <li><strong>Physical activity:</strong> to count your steps.</li>
 <li><strong>Location:</strong> only for walks you record: the start, the end and the route.</li>
@@ -67,23 +207,145 @@ a{color:#0b5cc4}.date{color:#4a5875}
 <li><strong>Fingerprint or face:</strong> to unlock the app if you choose it. Android does the check; the app never sees your fingerprint or face.</li>
 </ul>
 
-<h2>Sharing</h2>
+<h3>Sharing</h3>
 <p>Apart from walk maps, described above, data leaves the app only when you save or share a backup, an export or a report. The app or place you choose then handles that file under its own rules.</p>
 
-<h2>Security</h2>
-<p>Data is kept in the app's private storage, which Android keeps apart from other apps. You can lock the app with a PIN, fingerprint or face. The database and the backup files are not separately encrypted, so keep your phone locked and store backups somewhere safe.</p>
+<h3>Security</h3>
+<p>Data is kept in the app's private storage, which Android keeps apart from other apps. You can lock the app with a PIN, fingerprint or face. Screenshots and screen recording of the app are blocked. Full account and card numbers, expiry dates and CVCs are kept apart from the rest: they are encrypted with a key held in the Android Keystore, shown only after your fingerprint or screen lock, and never included in a backup or an export. The rest of the database and the backup files are not separately encrypted, so keep your phone locked and store backups somewhere safe.</p>
 
-<h2>Keeping and deleting data</h2>
-<p>Your data stays until you delete it. You can delete entries in the app. Uninstalling the app removes everything it stored on the phone. Files you saved or shared outside the app stay where you put them.</p>
+<h3>Keeping and deleting data</h3>
+<p>Your data stays until you delete it. You can delete entries in the app. Deleting a bank account also deletes its card details. Uninstalling the app removes everything it stored on the phone. Files you saved or shared outside the app stay where you put them.</p>
 
-<h2>Children</h2>
+<h3>Children</h3>
 <p>The app is not directed at children, and the developer does not collect data from anyone.</p>
 
-<h2>Changes</h2>
+<h3>Changes</h3>
 <p>If this policy changes, the new version will be posted on this page with a new date.</p>
 
-<h2>Contact</h2>
+<h3>Contact</h3>
 <p>Ask a question by <a href="https://github.com/sudhirvamsi/maviq/issues">opening an issue on GitHub</a>. Issues are public, so please do not include personal or bank details.</p>
+</div></section>
 </main>
+<footer><div><section><h2>Explore</h2><a href="#money">Money</a><a href="#daily">Daily Life</a><a href="#health">Health</a><a href="#calculators">Calculators</a></section><section><h2>Privacy</h2><a href="#privacy">Privacy Policy</a></section><section><h2>Help</h2><a href="https://github.com/sudhirvamsi/maviq/issues">Ask on GitHub</a></section></div>
+<p>App screens show sample data. MAVIQ is not a medical service. Map data © OpenStreetMap contributors.</p><p>© 2026 sudhirvamsi</p></footer>
+<script>
+{
+const $=id=>document.getElementById(id),inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const calc=()=>{const p=+$('amt').value,r=$('rate').value/1200,n=$('yrs').value*12,k=(1+r)**n,e=p*r*k/(k-1);
+$('amtO').value=inr(p);$('rateO').value=(+$('rate').value).toFixed(1)+'%';$('yrsO').value=n/12+(n>12?' years':' year');$('emiO').textContent=inr(e);$('totO').textContent='Total interest '+inr(e*n-p)};
+for(const i of ['amt','rate','yrs'])$(i).addEventListener('input',calc);calc();
+
+const shelf=$('cards'),[prev,next]=document.querySelectorAll('.arrows button');
+const ends=()=>{prev.disabled=shelf.scrollLeft<8;next.disabled=shelf.scrollLeft>shelf.scrollWidth-shelf.clientWidth-8};
+prev.onclick=()=>shelf.scrollBy({left:-392,behavior:'smooth'});next.onclick=()=>shelf.scrollBy({left:392,behavior:'smooth'});
+shelf.addEventListener('scroll',ends,{passive:true});
+
+// Cards lean towards the pointer.
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),root=document.documentElement;
+if(matchMedia('(hover:hover)').matches)for(const c of shelf.children){
+ c.addEventListener('pointermove',e=>{if(calm.matches)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  c.style.transform=`perspective(900px) rotateX(${-y*9}deg) rotateY(${x*11}deg)`;c.querySelector('.phone').style.transform=`translate(${x*16}px,${y*12-8}px) scale(1.04)`});
+ c.addEventListener('pointerleave',()=>{c.style.transform=c.querySelector('.phone').style.transform=''})}
+
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
+const part=(p,a,b)=>{const t=clamp((p-a)/(b-a));return t*t*(3-2*t)};
+const hero=document.querySelector('.hero'),hp=hero.querySelector('.phone'),title=hero.querySelector('.title'),more=hero.querySelector('.more'),lifts=[...hero.querySelectorAll('.lift')],holes=[...hero.querySelectorAll('.hole')],points=[...more.querySelectorAll('li')];
+let hNow=null,mx=0,my=0,tx=0,ty=0;
+const scenes=[...document.querySelectorAll('.scene')].map(el=>({el,box:el.querySelector('.pin'),phone:el.querySelector('.phone'),dim:el.querySelector('.dim'),ring:el.querySelector('.ring'),turn:null,
+ items:(([a,b])=>a.flatMap((x,i)=>b[i]?[x,b[i]]:[x]))([...el.querySelectorAll('ul')].map(u=>[...u.children])).map(li=>({li,out:false,run:null}))}));
+const live=()=>root.classList.contains('live');
+const mid=(el,box)=>{let x=el.offsetWidth/2,y=el.offsetHeight/2;for(;el&&el!==box;el=el.offsetParent){x+=el.offsetLeft;y+=el.offsetTop}return[x,y]};
+const rest=(i,out)=>{i.run?.cancel();i.run=null;i.out=out;i.li.style.opacity=live()&&!out?0:''};
+const pose=(x,y,z,rx,ry,rz,s)=>`translate(${x}px,${y}px) perspective(900px) translateZ(${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+
+// Out: through the glass towards you, large enough to read, then over to its place.
+// In: turns over, swings below the phone and is drawn into the screen.
+const move=(s,i,out,wait)=>{
+ const was=i.run?getComputedStyle(i.li):null,from=was?{opacity:was.opacity,transform:was.transform}:out?{opacity:0,transform:pose(i.dx,i.dy,-300,50,0,0,.2)}:{opacity:1,transform:pose(0,0,0,0,0,0,1)};
+ const old=i.run,side=Math.sign(i.dx)||1,{dx,dy}=i,big=i.li.offsetWidth<90?1.9:1.06;i.out=out;
+ i.run=i.li.animate(out?[
+  {...from,easing:'cubic-bezier(.2,.8,.3,1)'},
+  {offset:.38,opacity:1,transform:pose(dx,dy-14,170,-8,side*-10,0,big),easing:'ease-in-out'},
+  {offset:.5,opacity:1,transform:pose(dx,dy-20,180,0,0,0,big),easing:'cubic-bezier(.5,0,.2,1)'},
+  {offset:.86,opacity:1,transform:pose(-dx*.035,-dy*.035,30,0,side*-9,0,1.03),easing:'ease-out'},
+  {opacity:1,transform:pose(0,0,0,0,0,0,1)}]:[
+  {...from,easing:'ease-in'},
+  {offset:.3,opacity:1,transform:pose(dx*.12,dy*.12+34,-40,18,side*85,side*-8,.86),easing:'linear'},
+  {offset:.68,opacity:1,transform:pose(dx*.7,dy*.8+70,-60,30,side*250,side*-70,.46),easing:'ease-in'},
+  {offset:.94,opacity:.9,transform:pose(dx,dy,-80,10,side*360,side*-200,.12)},
+  {opacity:0,transform:pose(dx,dy,-80,0,side*360,side*-230,.02)}],{duration:out?1050:760,delay:wait,fill:'both'});
+ old?.cancel();i.li.style.zIndex=3;
+ i.run.onfinish=()=>{i.li.style.zIndex='';rest(i,out)};
+ s.dim.animate(out?[{opacity:0},{opacity:.62,offset:.3},{opacity:.5,offset:.55},{opacity:0}]:[{opacity:0},{opacity:.4,offset:.8},{opacity:0}],{duration:out?1000:800,delay:wait});
+ s.ring.animate(out?[{opacity:.9,transform:'scale(1)'},{opacity:0,transform:'scale(1.12)'}]:[{opacity:0,transform:'scale(1.12)'},{opacity:.9,transform:'scale(1)',offset:.85},{opacity:0,transform:'scale(.97)'}],{duration:out?800:760,delay:wait,easing:'ease-out'})};
+
+// Real screens of the app, one after another, with a finger where it taps:
+// [step, x%, y%] for every picture of a service.
+const demos={"expenses":[[0,87.5,94.5],[1,43.6,40.9],[2,50.0,93.6],[2]],"accounts":[[0,82.6,94.5],[1],[2,50.0,93.6],[2]],"tracker":[[0],[1],[1,50.7,77.1],[2,71.6,99.8],[2,50.0,93.6],[2]],"messages":[[0,51.0,96.0],[1,50.0,93.6],[2,71.6,99.8],[2,50.0,93.6],[2]],"payments":[[0,79.2,94.5],[1],[1,50.0,93.6],[2,30.9,68.6],[2,61.8,84.8],[2,50.0,93.6],[2]],"budgets":[[0,81.4,94.5],[1,17.6,63.0],[1,50.0,93.6],[2]],"savings":[[0,41.2,32.6],[1,28.6,73.1],[1,50.0,93.6],[2]],"loans":[[0,17.3,32.1],[1,52.3,46.4],[1,50.0,93.6],[2]],"reports":[[0],[1],[2,52.3,94.6]],"todo":[[0,83.3,94.5],[1,13.4,77.0],[1,50.0,93.6],[2,11.5,58.8],[2]],"notes":[[0,83.1,94.5],[1],[2,91.0,8.5],[2]],"shopping":[[0,83.1,94.5],[1,50.0,93.6],[2,21.2,54.0],[2]],"birthdays":[[0,79.5,94.5],[1],[2,50.0,93.6],[2]],"medicine":[[0,79.1,94.5],[1],[1,50.0,93.6],[2,22.0,46.1],[2]],"walking":[[0],[1,52.3,46.9],[2,52.3,56.0],[2,67.8,17.0],[2]],"water":[[0],[1,36.1,46.9],[1,36.1,46.9],[2]],"weight":[[0,78.4,94.5],[1,50.0,93.6],[2]],"bmi":[[0],[1,50.0,44.9],[2]],"health_notes":[[0,83.1,94.5],[1],[1,50.0,93.6],[2]],"emi":[[0],[1,50.0,53.6],[2]],"gst":[[0],[1,50.0,71.1],[2]],"interest":[[0],[1,50.0,73.4],[2]],"percentage":[[0],[1,50.0,57.9],[2]],"discount":[[0],[1,50.0,42.6],[2]],"age":[[0],[1,50.0,33.9],[2]],"date_difference":[[0],[1,50.0,40.9],[2]]};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const stop=s=>{s.run=(s.run||0)+1;s.finger.style.opacity=0;const old=[...s.demo.children];for(const o of old)o.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}).onfinish=()=>o.remove()};
+const load=async(id,k)=>{const im=new Image();im.alt='';im.src=`demo/${id}-${k}.jpg`;try{await im.decode()}catch{}return im};
+const play=async(s,i,delay)=>{
+ const id=i.li.dataset.id,shots=demos[id],me=s.run=(s.run||0)+1,off=()=>s.run!==me,rows=[...s.guide.querySelectorAll('li')];
+ s.finger.style.opacity=0;let next=load(id,0);await wait(delay);
+ for(let lap=0;lap<20;lap++)for(let k=0;k<shots.length;k++){
+  const im=await next;if(off())return;next=load(id,(k+1)%shots.length);
+  const[step,x,y]=shots[k],old=[...s.demo.children];s.demo.append(im);
+  im.animate([{opacity:0},{opacity:1}],{duration:260});setTimeout(()=>old.forEach(o=>o.remove()),280);
+  rows.forEach((r,n)=>{r.classList.toggle('now',n===step);r.classList.toggle('done',n<step)});
+  await wait(k?650:900);if(off())return;
+  if(x===undefined){s.finger.style.opacity=0;await wait(k===shots.length-1?2400:1300)}
+  else{s.finger.style.left=x+'%';s.finger.style.top=y+'%';s.finger.style.opacity=1;await wait(750);if(off())return;
+   s.finger.animate([{scale:1},{scale:.62,offset:.4},{scale:1}],{duration:420});await wait(260);if(k===shots.length-1)await wait(1500)}
+  if(off())return}};
+// Explains the service that came out last, or the one tapped.
+const tell=(s,i,delay=0)=>{s.items.forEach(x=>x.li.classList.toggle('on',x===i));
+ const b=s.guide.querySelector('b'),ol=s.guide.querySelector('ol');
+ b.textContent=i?'How to use '+i.li.querySelector('h3').textContent:'Scroll to bring out each service';
+ s.guide.querySelector('small').textContent=!i?'Pause to watch its demo':innerWidth>860?'Demo with sample data. Tap any service to see it.':'Sample data';
+ ol.replaceChildren(...(i?[...i.li.querySelectorAll('.how li')].map(x=>x.cloneNode(true)):[]));
+ [...ol.children].forEach((l,k)=>l.animate([{opacity:0,transform:'translateX(-22px)'},{opacity:1,transform:'none'}],{duration:380,delay:120+k*160,fill:'backwards',easing:'ease-out'}));
+ if(i)play(s,i,delay);else stop(s)};
+for(const s of scenes){s.guide=s.el.querySelector('.guide');s.demo=s.el.querySelector('.demo');s.finger=s.el.querySelector('.finger');for(const i of s.items)i.li.addEventListener('click',()=>{if(live())tell(s,i)})}
+
+let busy=0;
+const measure=()=>{
+ root.classList.toggle('live',!calm.matches&&innerHeight>=560);
+ for(const s of scenes){const[px,py]=mid(s.phone,s.box);
+  for(const i of s.items){const[x,y]=mid(i.li,s.box);i.dx=px-x;i.dy=py-y;rest(i,i.out)}
+  s.order=getComputedStyle(s.el.querySelector('ul')).display==='contents'?[...s.items].sort((a,b)=>a.li.compareDocumentPosition(b.li)&4?-1:1):s.items}
+ hNow=null;ends();wake()};
+const drawHero=p=>{
+ const wide=innerWidth>860,H=innerHeight,spin=part(p,0,.32),up=part(p,.38,.56),down=part(p,.78,.96),x=up*(1-down);
+ const y=mix(wide?H*.4:H*.27,H*.02,spin)+x*(wide?0:H*.15),sc=mix(wide?1.28:1.12,1,spin)*mix(1,wide?.9:.74,x);
+ hp.style.transform=`translate(${x*(wide?Math.min(innerWidth*.17,250):0)}px,${y}px) perspective(1500px) rotateX(${mix(mix(26,0,spin),50,x)-ty*7*(1-x)}deg) rotateY(${mix(-24,-360,spin)+tx*11*(1-x)}deg) rotateZ(${mix(mix(7,0,spin),-34,x)+tx*4*x}deg) scale(${sc})`;
+ lifts.forEach((l,i)=>{const t=clamp(x*1.5-i*.16);l.style.transform=`translateZ(${1+t*[170,128,128,78,44][i]}px)`;l.style.boxShadow=`0 ${t*26}px ${t*38}px rgba(6,20,60,${t*.42})`;holes[i].style.opacity=Math.min(1,t*4)});
+ const go=part(p,0,.14);title.style.opacity=1-go;title.style.transform=`translateY(${-go*70}px) scale(${1-go*.12})`;title.style.visibility=go===1?'hidden':'';
+ more.style.opacity=x;more.style.visibility=x?'':'hidden';points.forEach((l,i)=>{const t=clamp(x*1.8-.2-i*.2);l.style.opacity=t;l.style.transform=`translateX(${(t-1)*40}px)`})};
+const paint=()=>{busy=0;let again=false;
+ if(!live()){for(const e of [hp,title,more,...lifts,...holes,...points])for(const k of ['transform','opacity','visibility','box-shadow'])e.style.removeProperty(k);for(const s of scenes){if(s.cur>=0){s.cur=-1;tell(s)}s.phone.style.transform='';for(const i of s.items)rest(i,true)}return}
+ tx+=(mx-tx)*.1;ty+=(my-ty)*.1;if(Math.abs(mx-tx)+Math.abs(my-ty)>.002)again=true;
+ const hr=hero.getBoundingClientRect(),goal=clamp((52-hr.top)/(hr.height-innerHeight));
+ if(hr.bottom>0||hNow!==goal){hNow=hNow===null||hr.bottom<0?goal:hNow+(goal-hNow)*.13;if(Math.abs(goal-hNow)>.0004)again=true;else hNow=goal;drawHero(hNow)}
+ for(const s of scenes){const r=s.el.getBoundingClientRect(),n=s.items.length,at=-r.top/innerHeight*100,far=r.top>innerHeight||r.bottom<0;
+  let o=0,q=0;
+  s.order.forEach((i,k)=>{const want=at>k*40-14&&at<n*40+48;
+   if(far)rest(i,want);else if(want!==i.out)move(s,i,want,want?o++*170:q++*85)});
+  // Leaving, or with every service back inside, the phone rests.
+  const c=far||at>=n*40+48?-1:clamp(Math.floor((at+14)/40)+1,0,n)-1;
+  if(c!==s.cur){s.cur=c;tell(s,s.order[c],850)}
+  if(far){s.turn=null;continue}
+  const inn=1-part(at,-85,-8),off=part(at,n*40+80,n*40+150),g=inn*-75+off*75;
+  s.turn=s.turn===null?g:s.turn+(g-s.turn)*.16;if(Math.abs(g-s.turn)>.05)again=true;else s.turn=g;
+  s.phone.style.transform=`perspective(1300px) rotateX(${Math.abs(s.turn)*.22}deg) rotateY(${s.turn}deg) scale(${1-Math.abs(s.turn)*.002})`}
+ if(again)wake()};
+const wake=()=>{busy||=requestAnimationFrame(paint)};
+addEventListener('scroll',wake,{passive:true});
+hero.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;wake()}});
+let w=innerWidth,h=innerHeight;addEventListener('resize',()=>{if(innerWidth!==w||Math.abs(innerHeight-h)>120){w=innerWidth;h=innerHeight;measure()}});
+calm.addEventListener('change',measure);addEventListener('load',measure);document.fonts?.ready.then(measure);
+measure();
+}
+</script>
 </body>
 </html>
