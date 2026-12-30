@@ -6,7 +6,7 @@ import '../../core/widgets/logo.dart';
 import '../../core/widgets/motion_widgets.dart';
 
 /// Keep in step with pubspec.yaml; a test compares the two.
-const appVersion = '1.0.5';
+const appVersion = '1.0.6';
 
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
