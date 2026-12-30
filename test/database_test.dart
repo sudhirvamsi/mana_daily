@@ -16,6 +16,7 @@ import 'package:maviq/features/shopping/shopping_item.dart';
 import 'package:maviq/features/todo/todo_task.dart';
 import 'package:maviq/features/walking/step_repository.dart';
 import 'package:maviq/features/weight/weight_log.dart';
+import 'package:maviq/shared/services/reminder_planner.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers.dart';
@@ -149,6 +150,23 @@ void main() {
     expect(p.payments, isEmpty);
   });
 
+  test('the button of a reminder logs its water or dose', () async {
+    final s = env.services;
+    final day = dateOnly(DateTime.now()), at = atMinute(day, 480);
+    await s.medicines.save(Medicine(name: 'M', dosage: '1', times: const [480], start: day));
+    await s.reminderDone('medicine', '${s.medicines.items.single.id}@${at.toIso8601String()}');
+    expect(s.medicines.dosesOn(day).single.log?.status, DoseStatus.taken);
+    for (final id in doseReminderIds(s.medicines.items.single.id!, at)) {
+      expect(env.sink.answered!(id), isTrue);
+    }
+    expect(env.sink.answered!(doseReminderIds(s.medicines.items.single.id!, addDays(at, 1)).first), isFalse);
+    await s.reminderDone('medicine', '99@${at.toIso8601String()}'); // Deleted since.
+    await s.reminderDone('medicine', '');
+    await s.reminderDone('water', '310');
+    expect(s.medicines.logs, hasLength(1));
+    expect(s.water.totalOn(day), 310);
+  });
+
   test('water, weight, health notes, calculations, favourites, profile', () async {
     final s = env.services;
     await s.water.add(250);
@@ -196,6 +214,29 @@ void main() {
   });
 
   group('migrations', () {
+    test('version 5 keeps its transactions and messages in version 6', () async {
+      final path = '${env.dir.path}/five.db';
+      final five = AppDatabase(path: path, factory: databaseFactoryFfi, migrations: {for (var v = 1; v <= 5; v++) v: appMigrations[v]!});
+      final old = await five.db;
+      await old.insert('transactions', {
+        'type': 'income',
+        'amount': 500,
+        'category': 'Transfers',
+        'payment_method': 'UPI',
+        'date': '2026-12-01',
+        'created_at': '2026-12-01T10:00:00',
+        'source': 'message',
+      });
+      await old.insert('bank_messages', {'hash': 'h', 'received_at': '2026-12-01T10:00:00', 'sender': 'S', 'body': 'B', 'status': 'review'});
+      await five.close();
+      final six = AppDatabase(path: path, factory: databaseFactoryFfi);
+      final db = await six.db;
+      final t = MoneyTransaction.fromMap((await db.query('transactions')).single);
+      expect((t.amount, t.detected, t.sourceApp, t.isRefund), (500, true, '', false));
+      final m = (await db.query('bank_messages')).single;
+      expect((m['body'], m['status'], m['transaction_id'], m['source']), ('B', 'review', null, ''));
+      await six.close();
+    });
     final newer = appMigrations.length + 1;
     Future<void> nextStep(DatabaseExecutor db) => db.execute('ALTER TABLE notes ADD COLUMN colour TEXT');
 

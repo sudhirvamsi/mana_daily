@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/motion.dart';
 import '../theme/worlds.dart';
+import 'liquid_touch.dart';
 import 'live_blur.dart';
+import 'system_glass.dart';
 
 /// How far the surrounding card is pressed, for icons that react to the touch.
 class PressScope extends InheritedWidget {
@@ -18,8 +20,8 @@ class PressScope extends InheritedWidget {
   bool updateShouldNotify(PressScope old) => old.press != press;
 }
 
-/// Glass surface that answers a touch: it gives slightly, springs back, and
-/// glows under the finger.
+/// Glass surface that answers a touch: it swells and stretches like liquid,
+/// wobbles back, and glows under the finger.
 class Glass extends StatefulWidget {
   const Glass({super.key, required this.child, required this.shape, this.onTap, this.onLongPress, this.color, this.gradient, this.blur = true});
   final Widget child;
@@ -39,6 +41,7 @@ class _GlassState extends State<Glass> with SingleTickerProviderStateMixin {
   /// 0 at rest, 1 fully pressed. Unbounded so that the spring can overshoot.
   late final _press = AnimationController.unbounded(vsync: this);
   Offset _touch = Offset.zero;
+  final _liquid = GlobalKey<LiquidTouchState>();
 
   void _to(double target) {
     if (Motion.off(context)) return;
@@ -70,8 +73,13 @@ class _GlassState extends State<Glass> with SingleTickerProviderStateMixin {
                 onTapDown: (d) {
                   _touch = d.localPosition;
                   _to(1);
+                  _liquid.currentState?.press(d.globalPosition);
                 },
-                onTapUp: (_) => _to(0),
+                onTapUp: (_) {
+                  _to(0);
+                  _liquid.currentState?.release();
+                },
+                // The stretch goes on while the finger is down; LiquidTouch ends it.
                 onTapCancel: () => _to(0),
                 onTap: widget.onTap,
                 onLongPress: widget.onLongPress,
@@ -97,11 +105,9 @@ class _GlassState extends State<Glass> with SingleTickerProviderStateMixin {
             ],
           )
         : surface;
-    return AnimatedBuilder(
-      animation: _press,
-      child: CustomPaint(foregroundPainter: RimPainter(widget.shape, WorldStyle.rim), child: glass),
-      builder: (_, child) => Transform.scale(scale: 1 - 0.035 * _press.value, child: child),
-    );
+    final pane = CustomPaint(foregroundPainter: RimPainter(widget.shape, WorldStyle.rim), child: glass);
+    // Pressed by the InkWell, so a button inside the card does not move the card.
+    return tappable ? LiquidTouch(key: _liquid, auto: false, child: pane) : pane;
   }
 }
 
@@ -135,30 +141,51 @@ class _GlowPainter extends CustomPainter {
 
 /// Glass that floats over the content and blurs that too: the bar and sheets.
 class Frost extends StatelessWidget {
-  const Frost({super.key, required this.shape, required this.child, this.opacity = 0.42});
+  const Frost({super.key, required this.shape, required this.child, this.opacity = 0.42, this.system = false});
   final OutlinedBorder shape;
   final Widget child;
   final double opacity;
 
+  /// Use the phone's own glass where it has one. Only for a capsule that stays put.
+  final bool system;
+
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: LiveBlur.instance,
-    builder: (_, live, pane) => ClipPath(
-      clipper: ShapeBorderClipper(shape: shape),
-      child: BackdropFilter(
-        enabled: live,
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: ColoredBox(
-          color: Colors.white.withValues(alpha: live ? opacity : 0.97),
-          child: pane,
-        ),
-      ),
-    ),
-    child: CustomPaint(
-      foregroundPainter: RimPainter(shape, WorldStyle.rim),
+  Widget build(BuildContext context) {
+    // Flutter cannot blur the phone's glass, so it makes way when a sheet, a
+    // dialog or another screen comes on top.
+    final onTop = system && TickerMode.valuesOf(context).enabled && (ModalRoute.isCurrentOf(context) ?? true);
+    return ListenableBuilder(
+      listenable: Listenable.merge([LiveBlur.instance, SystemGlass.instance]),
       child: Material(type: MaterialType.transparency, child: child),
-    ),
-  );
+      builder: (_, pane) {
+        final live = LiveBlur.instance.value;
+        final native = onTop && live && SystemGlass.instance.value;
+        final clipper = ShapeBorderClipper(shape: shape);
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(
+              child: native
+                  ? const SystemGlassView()
+                  : ClipPath(
+                      clipper: clipper,
+                      child: BackdropFilter(
+                        enabled: live,
+                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        child: ColoredBox(color: Colors.white.withValues(alpha: live ? opacity : 0.97)),
+                      ),
+                    ),
+            ),
+            ClipPath(
+              clipper: clipper,
+              // The phone's glass has an edge of its own.
+              child: CustomPaint(foregroundPainter: native ? null : RimPainter(shape, WorldStyle.rim), child: pane),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Bottom sheet of frosted glass.

@@ -64,6 +64,70 @@ class AppTextField extends StatelessWidget {
   );
 }
 
+/// Digits laid out by [format] while typing, such as "4111 1111". Not offered
+/// to the keyboard's dictionary.
+class CodeField extends StatelessWidget {
+  const CodeField(this.form, this.name, {super.key, required this.label, required this.format, this.initial = '', this.hint, this.secret = false, this.validator, this.suffix});
+  final FormCtrl form;
+  final String name, label, initial;
+  final String? hint;
+  final String Function(String) format;
+  final bool secret;
+  final String? Function(String)? validator;
+
+  /// Drawn again with every digit.
+  final Widget? Function(String text)? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = form.controller(name, initial);
+    return _FieldPad(
+      child: ValueListenableBuilder(
+        valueListenable: controller,
+        builder: (context, value, _) {
+          final end = suffix?.call(value.text);
+          return TextFormField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            obscureText: secret,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: [_CodeFormatter(format)],
+            decoration: InputDecoration(
+              labelText: label,
+              hintText: hint,
+              suffixIcon: end == null ? null : Padding(padding: const EdgeInsets.only(left: 8, right: 14), child: Center(widthFactor: 1, child: end)),
+            ),
+            validator: (v) => validator?.call((v ?? '').trim()),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CodeFormatter extends TextInputFormatter {
+  _CodeFormatter(this.format);
+  final String Function(String) format;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue now) {
+    final text = format(now.text);
+    // Keeps the cursor behind the same number of digits.
+    final cursor = now.selection.end.clamp(0, now.text.length);
+    final after = now.text.substring(cursor).replaceAll(RegExp('[^0-9]'), '').length;
+    var at = text.length;
+    for (var left = after; left > 0 && at > 0; at--) {
+      if (RegExp('[0-9]').hasMatch(text[at - 1])) left--;
+    }
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: at),
+    );
+  }
+}
+
 class NumberField extends StatelessWidget {
   const NumberField(
     this.form,

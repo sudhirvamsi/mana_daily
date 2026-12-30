@@ -116,6 +116,7 @@ class WalkingScreen extends StatelessWidget {
                       action: context.t('Allow'),
                       onAction: p.requestPermission,
                     ),
+                  if (p.status == StepStatus.waiting) NoticeCard(context.t('Waiting for the step sensor. Walk about 10 steps with the phone.'), icon: Icons.hourglass_empty_rounded),
                   if (p.status == StepStatus.noSensor) NoticeCard(context.t('This phone has no step sensor. You can add steps yourself or use Health Connect.'), icon: Icons.sensors_off_rounded),
                   AppCard(
                     child: Column(

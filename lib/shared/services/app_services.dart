@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/database/app_database.dart';
 import '../../features/accounts/bank_account_provider.dart';
 import '../../features/accounts/bank_account_repository.dart';
+import '../../features/accounts/card_vault.dart';
 import '../../features/birthdays/birthday_provider.dart';
 import '../../features/birthdays/birthday_repository.dart';
 import '../../features/budgets/budget_provider.dart';
@@ -26,6 +27,7 @@ import '../../features/health_notes/health_note_provider.dart';
 import '../../features/health_notes/health_note_repository.dart';
 import '../../features/loans/loan_provider.dart';
 import '../../features/loans/loan_repository.dart';
+import '../../features/medicine/medicine.dart';
 import '../../features/medicine/medicine_provider.dart';
 import '../../features/medicine/medicine_repository.dart';
 import '../../features/notes/note_provider.dart';
@@ -50,6 +52,7 @@ import '../providers/settings_provider.dart';
 import 'app_lock.dart';
 import 'backup_service.dart';
 import 'notification_service.dart';
+import 'reminder_planner.dart';
 import 'reminder_scheduler.dart';
 import 'share_service.dart';
 import 'place_source.dart';
@@ -67,6 +70,7 @@ class AppServices {
     Future<Directory> Function()? documentsDir,
     AppLock? lock,
     BankInbox? inbox,
+    SecretStore? secrets,
   }) : notifications = notifications ?? NotificationService(),
        lock = lock ?? AppLock(prefs),
        settings = SettingsProvider(prefs) {
@@ -77,9 +81,9 @@ class AppServices {
     shopping = ShoppingProvider(ShoppingRepository(database));
     todos = TodoProvider(TodoRepository(database), onChanged: remind);
     birthdays = BirthdayProvider(BirthdayRepository(database), onChanged: remind);
-    medicines = MedicineProvider(MedicineRepository(database), onChanged: remind);
+    medicines = MedicineProvider(MedicineRepository(database), onChanged: remind, onMarked: (id, at) => target.dismiss(doseReminderIds(id, at).contains));
     transactions = TransactionProvider(TransactionRepository(database));
-    accounts = BankAccountProvider(BankAccountRepository(database), transactions);
+    accounts = BankAccountProvider(BankAccountRepository(database), transactions, CardVault(secrets ?? SecretStore()));
     payments = PaymentProvider(PaymentRepository(database), transactions, onChanged: remind);
     detection = DetectionProvider(
       DetectionRepository(database),
@@ -93,7 +97,13 @@ class AppServices {
     savings = SavingsProvider(SavingsRepository(database));
     loans = LoanProvider(LoanRepository(database));
     profile = HealthProfileProvider(HealthProfileRepository(database));
-    water = WaterProvider(WaterRepository(database));
+    water = WaterProvider(
+      WaterRepository(database),
+      onChanged: () {
+        target.dismiss(isWaterId);
+        remind();
+      },
+    );
     walking = WalkingProvider(StepRepository(database), stepSource ?? StepSource(), profile, placeSource ?? PlaceSource());
     weights = WeightProvider(WeightRepository(database));
     healthNotes = HealthNoteProvider(HealthNoteRepository(database));
@@ -157,7 +167,22 @@ class AppServices {
     favorites,
   ];
 
-  Future<void> loadAll() => Future.wait([for (final p in _all) p.load()]);
+  Future<void> loadAll() async {
+    await Future.wait([for (final p in _all) p.load()]);
+    await accounts.forgetUnused();
+  }
+
+  /// "I drank it" or "I took it" was pressed on a reminder with [what] to log.
+  Future<void> reminderDone(String toolId, String what) async {
+    if (toolId == 'water') {
+      final ml = int.tryParse(what);
+      if (ml != null) await water.add(ml);
+    } else if (toolId == 'medicine') {
+      final [id, at, ...] = [...what.split('@'), ''];
+      final medicine = medicines.byId(int.tryParse(id) ?? -1), time = DateTime.tryParse(at);
+      if (medicine != null && time != null) await medicines.mark(Dose(medicine, time, null), DoseStatus.taken);
+    }
+  }
 
   /// After a restore: show the new data and rebuild its reminders.
   Future<void> reloadAfterRestore() async {

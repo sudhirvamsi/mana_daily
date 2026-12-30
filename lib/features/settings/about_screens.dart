@@ -6,7 +6,7 @@ import '../../core/widgets/logo.dart';
 import '../../core/widgets/motion_widgets.dart';
 
 /// Keep in step with pubspec.yaml; a test compares the two.
-const appVersion = '1.0.3';
+const appVersion = '1.0.5';
 
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
@@ -15,7 +15,7 @@ class PrivacyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const points = [
       (Icons.phone_android_rounded, 'Stored on your phone', 'Notes, money, health and all other data are kept only in this app on this phone.'),
-      (Icons.shield_outlined, 'No account, no ads, no tracking', 'The app uses the internet only for walk maps and place names. Everything else works without it.'),
+      (Icons.shield_outlined, 'No account, no ads, no tracking', 'The app uses the internet only for walk maps, place names and Play Store updates. Everything else works without it.'),
       (Icons.directions_walk_rounded, 'Steps', 'Physical activity access is used only to count your steps. If you turn on Health Connect, the app reads only your step count and never writes to it.'),
       (
         Icons.location_on_rounded,
@@ -25,9 +25,15 @@ class PrivacyScreen extends StatelessWidget {
       (Icons.notifications_rounded, 'Notifications', 'Used only for the reminders you set, your budget alerts and to show that a walk is being recorded.'),
       (
         Icons.sms_rounded,
-        'Bank messages',
-        'Off until you turn it on. Then the app looks at notifications from your SMS app, and from payment and email apps if you add them. It keeps only bank transactions, balances and EMI notices, and never one-time passwords or personal messages. It does not have SMS permission. A message is deleted once it is read; only one that needs your review is kept until you decide.',
+        'Bank and payment messages',
+        'Off until you turn it on. Then the app looks at notifications from your SMS app and from payment apps such as PhonePe, Google Pay and Paytm, and from email apps if you add them. You can turn off each payment app. It keeps only payments, balances and EMI notices, and never one-time passwords or personal messages. It does not have SMS permission. The message of a payment is kept with it on this phone, never in a backup or export, until you delete the payment or all message texts under Bank Messages. Other messages are deleted once read, or once you have reviewed them.',
       ),
+      (
+        Icons.credit_card_rounded,
+        'Account and card numbers',
+        'Only if you enter them. They are encrypted with a key held by this phone, shown only after your fingerprint or screen lock, and never sent anywhere or put in a backup or export. Deleting the account deletes them.',
+      ),
+      (Icons.screenshot_rounded, 'No screenshots', 'Screenshots and screen recording are blocked in the whole app, and its contents are hidden in Recents.'),
       (Icons.ios_share_rounded, 'Sharing is your choice', 'Apart from walk maps, data leaves the app only when you save or share a backup, an export or a report.'),
       (Icons.delete_outline_rounded, 'Deleting your data', 'You can delete entries in the app. Uninstalling the app removes everything, including quick copies.'),
     ];

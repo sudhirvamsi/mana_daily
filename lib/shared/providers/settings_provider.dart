@@ -30,6 +30,11 @@ class SettingsProvider extends ChangeNotifier {
   bool get messagesAsked => _prefs.getBool('messages_asked') ?? false;
   Future<void> setMessagesAsked() => _put('messages_asked', true);
 
+  /// Whether reading payment apps was agreed to or offered. Older versions left
+  /// them off without asking.
+  bool get appsAsked => _prefs.getBool('apps_asked') ?? false;
+  Future<void> setAppsAsked() => _put('apps_asked', true);
+
   /// Water reminders are opt-in; the rest are on because each item has its own switch.
   static bool notifyOn(SharedPreferences p, ReminderKind k) => p.getBool('notify_${k.name}') ?? k != ReminderKind.water;
   bool notify(ReminderKind k) => notifyOn(_prefs, k);

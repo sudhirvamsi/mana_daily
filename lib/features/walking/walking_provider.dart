@@ -11,7 +11,7 @@ import 'step_log.dart';
 import 'step_repository.dart';
 import 'walk.dart';
 
-enum StepStatus { starting, needsPermission, noSensor, counting, healthConnect }
+enum StepStatus { starting, needsPermission, noSensor, waiting, counting, healthConnect }
 
 enum WalkStart { started, denied, noSensor }
 
@@ -89,7 +89,12 @@ class WalkingProvider extends LoadableProvider {
         if (!_healthConnect) _set(StepStatus.needsPermission);
         return;
       }
+      if (_throttle != null) await _flush();
+      // Android tells an app in the background nothing, and on its return only the
+      // next step. Listening anew brings the steps taken meanwhile at once.
+      await _stop();
       _listen();
+      if (!_healthConnect && status != StepStatus.counting && status != StepStatus.noSensor) _set(StepStatus.waiting);
     } catch (e, s) {
       debugPrint('Steps failed: $e\n$s');
       _set(StepStatus.noSensor);
@@ -343,6 +348,7 @@ class WalkingProvider extends LoadableProvider {
   }
 
   Future<void> _flush() async {
+    _throttle?.cancel();
     _throttle = null;
     final value = _latest;
     if (value == null) return;

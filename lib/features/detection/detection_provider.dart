@@ -18,13 +18,18 @@ class DetectionProvider extends LoadableProvider {
   /// False until the phone has told us the status.
   bool statusKnown = false;
   List<ReviewItem> review = const [];
+  List<FailedPayment> failed = const [];
   Future<void>? _checking;
   bool _again = false;
 
   @override
-  Future<void> fetch() async => review = await _repo.pending();
+  Future<void> fetch() async {
+    review = await _repo.pending();
+    failed = await _repo.failed();
+  }
 
   void start() {
+    if (!BankInbox.available) return;
     _inbox.onArrival(check);
     check();
     _repo.forgetOld(DateTime.now()).catchError((Object e) => debugPrint('Clean-up failed: $e'));
@@ -32,6 +37,7 @@ class DetectionProvider extends LoadableProvider {
 
   /// Reads whatever has arrived. Calls that come in meanwhile are not lost.
   Future<void> check() {
+    if (!BankInbox.available) return Future.value();
     if (_checking != null) {
       _again = true;
       return _checking!;
@@ -59,8 +65,8 @@ class DetectionProvider extends LoadableProvider {
     }
   }
 
-  Future<void> configure({bool? on, bool? apps, bool? email}) async {
-    await _inbox.configure(on: on ?? status.on, apps: apps ?? status.apps, email: email ?? status.email);
+  Future<void> configure({bool? on, bool? apps, bool? email, Set<String>? offApps}) async {
+    await _inbox.configure(on: on ?? status.on, apps: apps ?? status.apps, email: email ?? status.email, offApps: offApps ?? status.offApps);
     status = await _inbox.status();
     notifyListeners();
   }
@@ -74,9 +80,28 @@ class DetectionProvider extends LoadableProvider {
     return result;
   }
 
-  Future<void> resolve(ReviewItem item) async {
-    await _repo.resolve(item.id);
+  /// [transaction]: the entry the user made from it. Without one it is dropped.
+  Future<void> resolve(ReviewItem item, {int? transaction}) async {
+    await _repo.resolve(item.id, transaction: transaction);
     await load();
+  }
+
+  Future<List<PaymentMessage>> messagesOf(int transaction) => _repo.messagesOf(transaction);
+
+  Future<void> removeFailed(int id) async {
+    await _repo.resolve(id);
+    await load();
+  }
+
+  Future<void> forgetTexts() async {
+    await _repo.forgetTexts();
+    await load();
+  }
+
+  Future<void> deleteTracked() async {
+    await _repo.deleteTracked();
+    await load();
+    await onAdded();
   }
 
   Future<void> applyBalance(int accountId, ParsedMessage m, DateTime at) async {

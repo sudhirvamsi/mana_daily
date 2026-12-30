@@ -22,8 +22,10 @@ void main() {
   });
   tearDown(() => env.close());
 
-  Future<Outcome> sms(String text, {String sender = 'VM-HDFCBK-S', DateTime? at, MessageOrigin origin = MessageOrigin.sms}) =>
-      repo.process(IncomingMessage(text: text, sender: sender, time: at ?? now, origin: origin));
+  Future<Outcome> sms(String text, {String sender = 'VM-HDFCBK-S', DateTime? at, MessageOrigin origin = MessageOrigin.sms, bool chat = false}) =>
+      repo.process(IncomingMessage(text: text, sender: sender, time: at ?? now, origin: origin, chat: chat));
+  Future<Outcome> app(String text, {String package = 'com.phonepe.app', DateTime? at, bool chat = false}) =>
+      repo.process(IncomingMessage(text: text, time: at ?? now, origin: MessageOrigin.app, app: package, chat: chat));
   Future<void> reload() => env.services.loadAll();
   List<MoneyTransaction> all() => env.services.transactions.items;
   List<BankAccount> banks() => env.services.accounts.items;
@@ -36,7 +38,16 @@ void main() {
     expect((t.amount, t.isIncome, t.category, t.method, t.detected, t.reference, t.accountId), (50000, false, 'Food', 'UPI', true, '412345678901', a.id));
     expect((a.bank, a.lastDigits, a.balance, a.fromBank, a.balanceAt), ('HDFC Bank', '1234', 950000, true, now));
     final rows = await (await env.services.database.db).query('bank_messages');
-    expect((rows.single['body'], rows.single['sender']), ('', ''), reason: 'the text is not kept once used');
+    expect((rows.single['transaction_id'], rows.single['kind'], rows.single['amount'], rows.single['source']), (t.id, 'debit', 50000, 'sms'));
+    expect((await repo.messagesOf(t.id!)).single.text, startsWith('Rs 500.00 debited'));
+  });
+
+  test('SMS apps show every message as a chat: the sender decides', () async {
+    const text = 'Rs 955.00 credited to A/c XX1234 from VPA ravi@ybl. UPI Ref 436099998888. Avl Bal Rs 5,000.00';
+    expect(await sms(text, chat: true, sender: '+91 98765 43210'), Outcome.review);
+    expect(await sms(text.replaceAll('8888', '7777').replaceAll('955', '956'), chat: true), Outcome.added);
+    await reload();
+    expect((all().single.isIncome, all().single.amount), (true, 95600));
   });
 
   test('without a stated balance the balance stays unknown', () async {
@@ -51,6 +62,12 @@ void main() {
     await reload();
     expect({for (final a in banks()) a.bank: a.balance}, {'HDFC Bank': 10000, 'Axis Bank': 20000});
     expect({for (final t in all()) t.amount: env.services.accounts.byId(t.accountId)!.bank}, {50000: 'HDFC Bank', 70000: 'Axis Bank'});
+  });
+
+  test('an SBI credit goes straight into its account', () async {
+    expect(await sms('Your A/C XXXXX121234 Credited INR 500.00 on ${dateKey(now)} -Deposit by transfer from RAVI. Avl Bal INR 60,000.00-SBI', sender: 'AD-CBSSBI-S'), Outcome.added);
+    await reload();
+    expect((all().single.isIncome, all().single.amount, all().single.accountId), (true, 50000, banks().single.id));
   });
 
   test('an older message does not replace a newer balance', () async {
@@ -91,6 +108,92 @@ void main() {
       await env.services.transactions.save(MoneyTransaction(isIncome: false, amount: 9000, category: 'Travel', method: 'UPI', date: dateOnly(now), createdAt: now));
       expect(await sms(text), Outcome.review);
       expect(await waiting(), [ReviewReason.byHand]);
+    });
+  });
+
+  group('payment apps', () {
+    const received = 'RAVI KUMAR\nhas sent ₹500 to your bank account', bank = 'Rs 500 credited to A/c XX1234 from VPA ravi@ybl. UPI Ref 436011112222. Avl Bal Rs 900.00';
+    test('money received in PhonePe is added by itself', () async {
+      expect(await app(received), Outcome.added);
+      await reload();
+      final t = all().single;
+      expect((t.isIncome, t.amount, t.note, t.sourceApp, t.detected, t.accountId), (true, 50000, 'RAVI KUMAR', 'com.phonepe.app', true, null));
+    });
+    test('the app and the bank SMS are one payment, whichever comes first', () async {
+      for (final appFirst in [true, false]) {
+        final at = now.subtract(Duration(days: appFirst ? 0 : 5)), later = at.add(const Duration(minutes: 1));
+        final ref = appFirst ? bank : bank.replaceAll('436011112222', '436099998888');
+        expect(await (appFirst ? app(received, at: at) : sms(ref, at: at)), Outcome.added);
+        expect(await (appFirst ? sms(ref, at: later) : app(received, at: later)), Outcome.repeated);
+      }
+      await reload();
+      expect(all(), hasLength(2));
+      for (final t in all()) {
+        expect((t.sourceApp, t.reference.length, t.accountId), ('com.phonepe.app', 12, banks().single.id));
+        expect(await repo.messagesOf(t.id!), hasLength(2));
+      }
+      expect(banks().single.balance, 90000);
+    });
+    test('a second payment of the same amount is not swallowed', () async {
+      await app(received);
+      await sms(bank, at: now.add(const Duration(seconds: 20)));
+      expect(await sms(bank.replaceAll('436011112222', '436099998888'), at: now.add(const Duration(minutes: 2))), Outcome.added);
+      expect(await app(received, at: now.add(const Duration(hours: 1))), Outcome.review);
+      expect(await app(received.replaceAll('RAVI', 'SITA'), package: 'net.one97.paytm', at: now.add(const Duration(hours: 2))), Outcome.added);
+      await reload();
+      expect(all(), hasLength(3));
+    });
+    test('the same person sending the same amount another day is a new payment', () async {
+      expect(await app(received, at: now.subtract(const Duration(days: 1))), Outcome.added);
+      expect(await app(received), Outcome.added);
+    });
+    test('two apps with the same amount are asked about, not merged', () async {
+      await app(received);
+      expect(await app('Google Pay\nSITA paid you ₹500', package: 'com.google.android.apps.nbu.paisa.user', at: now.add(const Duration(minutes: 1))), Outcome.review);
+    });
+    test('a chat message, or an app not on the list, is never added by itself', () async {
+      expect(await app('RAVI KUMAR sent you ₹500', chat: true), Outcome.review);
+      expect(await app('RAVI KUMAR sent you ₹900', package: 'com.example.fake'), Outcome.review);
+    });
+    test('money received in a chat-like alert waits for review as a credit, with its sender', () async {
+      expect(await app('RAVI KUMAR\nhas sent ₹500 to your State Bank of India account', chat: true), Outcome.review);
+      final p = (await repo.pending()).single.parsed!;
+      expect((p.isIncome, p.amount, p.party), (true, 50000, 'RAVI KUMAR'));
+    });
+    test('a failed payment is listed once and never counted', () async {
+      expect(await app('Payment failed\nPayment of ₹500 to RAVI KUMAR failed'), Outcome.added);
+      expect(await sms('Your UPI payment of Rs 500 from A/c XX1234 failed', at: now.add(const Duration(minutes: 1))), Outcome.repeated);
+      expect(await sms('Your payment of Rs 700 failed', sender: '+91 98765 43210'), Outcome.ignored);
+      await reload();
+      expect(all(), isEmpty);
+      expect((await repo.failed()).single.amount, 50000);
+    });
+    test('a refund is kept apart from income', () async {
+      await sms('Refund of Rs 500 from AMAZON has been credited to your A/c XX1234');
+      await reload();
+      expect((all().single.isRefund, all().single.isIncome), (true, true));
+    });
+    test('deleting a payment, the texts or everything leaves no text, and nothing comes back', () async {
+      await app(received);
+      await reload();
+      await env.services.transactions.save(MoneyTransaction(isIncome: false, amount: 100, category: 'Food', method: 'Cash', date: dateOnly(now), createdAt: now));
+      await env.services.transactions.remove(all().firstWhere((t) => t.detected).id!);
+      Future<bool> anyText() async => (await (await env.services.database.db).query('bank_messages')).any((r) => r['body'] != '' || r['party'] != '');
+      expect(await anyText(), isFalse);
+      expect(await app(received), Outcome.repeated);
+      await app('Paid ₹20 to SITA');
+      expect(await anyText(), isTrue);
+      await env.services.detection.forgetTexts();
+      expect(await anyText(), isFalse);
+      expect(all(), hasLength(1));
+      await env.services.detection.deleteTracked();
+      expect(all().single.detected, isFalse, reason: 'what the user typed stays');
+    });
+    test('texts are not in a backup or an export', () async {
+      await app(received);
+      final files = await env.services.backup.exportCsv();
+      expect(utf8.decode(await env.services.backup.create()), isNot(contains('has sent')));
+      expect([for (final f in files.values) utf8.decode(f)].join(), isNot(contains('has sent')));
     });
   });
 

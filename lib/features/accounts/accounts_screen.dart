@@ -5,24 +5,43 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/worlds.dart';
 import '../../core/utils/money.dart';
-import '../../core/widgets/app_icon.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_kit.dart';
 import '../../core/widgets/motion_widgets.dart';
 import '../../shared/providers/settings_provider.dart';
+import '../../shared/services/app_lock.dart';
+import '../detection/detection_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../expenses/transaction_provider.dart';
 import 'bank_account.dart';
 import 'bank_account_provider.dart';
+import 'bank_card.dart';
+import 'card_details.dart';
+import 'card_details_card.dart';
 
-Future<bool> showAccountForm(BuildContext context, [BankAccount? a]) {
-  final p = context.read<BankAccountProvider>();
+Future<bool> showAccountForm(BuildContext context, [BankAccount? a]) async {
+  final p = context.read<BankAccountProvider>(), device = context.read<AppLock>().device;
+  CardDetails? saved;
+  if (a != null && p.faceOf(a) != null) {
+    // The form shows the saved numbers.
+    if (!await confirmOwner(context)) return false;
+    saved = await p.details(a);
+    if (!context.mounted) return false;
+  }
+  String upTo(int n, String s) => onlyDigits(s).characters.take(n).toString();
   return showFormSheet(
     context,
     title: context.t(a == null ? 'Add bank account' : 'Edit bank account'),
     fields: (context, f) => [
       AppTextField(f, 'bank', label: context.t('Bank name'), initial: a?.bank ?? '', required: true, maxLength: 40),
-      AppTextField(f, 'digits', label: context.t('Last 4 digits of the account'), initial: a?.lastDigits ?? '', maxLength: 4),
+      CodeField(
+        f,
+        'account',
+        label: context.t('Account number, or its last 4 digits'),
+        initial: saved != null && saved.accountNumber.isNotEmpty ? saved.accountNumber : a?.lastDigits ?? '',
+        format: (s) => upTo(18, s),
+        validator: (s) => s.isEmpty || s.length == 3 || s.length == 4 || s.length >= 6 ? null : context.t('Enter the full account number, or only its last 4 digits.'),
+      ),
       NumberField(
         f,
         'balance',
@@ -34,27 +53,81 @@ Future<bool> showAccountForm(BuildContext context, [BankAccount? a]) {
         prefix: context.read<SettingsProvider>().currency.symbol,
       ),
       Padding(
+        padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
+        child: Text(context.t('ATM card (optional)'), style: Theme.of(context).textTheme.titleMedium),
+      ),
+      CodeField(
+        f,
+        'card',
+        label: context.t('Card number'),
+        initial: groupCardNumber(saved?.cardNumber ?? ''),
+        format: (s) => groupCardNumber(upTo(19, s)),
+        suffix: (s) => CardNetwork.of(s) == null ? null : NetworkMark(CardNetwork.of(s)!, ink: Theme.of(context).colorScheme.onSurface),
+        validator: (s) => s.isEmpty
+            ? (f.text('expiry').isEmpty && f.text('cvc').isEmpty ? null : context.t('Enter the card number too'))
+            : validCardNumber(s)
+            ? null
+            : context.t('Check the card number. A digit seems wrong.'),
+      ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: CodeField(
+              f,
+              'expiry',
+              label: context.t('Expiry date'),
+              hint: 'MM/YY',
+              initial: saved?.expiry ?? '',
+              format: formatExpiry,
+              validator: (s) => s.isEmpty || validExpiry(s) ? null : context.t('Enter it as MM/YY'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: CodeField(
+              f,
+              'cvc',
+              label: context.t('CVC'),
+              secret: true,
+              initial: saved?.cvc ?? '',
+              format: (s) => upTo(4, s),
+              validator: (s) {
+                final n = CardNetwork.of(f.text('card'))?.cvcLength ?? 3;
+                return s.isEmpty || s.length == n ? null : context.t('Enter {n} digits', {'n': n});
+              },
+            ),
+          ),
+        ],
+      ),
+      ChoiceField<CardKind>(f, 'kind', label: context.t('Card type'), options: {for (final k in CardKind.values) k: cardKindName(context, k)}, initial: saved?.kind ?? CardKind.debit),
+      Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
-        child: Text(context.t('The last 4 digits connect bank messages to this account. Never enter the full number.'), style: Theme.of(context).textTheme.bodySmall),
+        child: Text(
+          context.t('Full numbers are encrypted on this phone, shown only after your fingerprint or screen lock, and never put in a backup. Never enter your ATM PIN here.'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ),
     ],
     onSave: (f) async {
-      final digits = f.text('digits');
-      if (!RegExp(r'^([0-9]{3,4})?$').hasMatch(digits)) return context.t('Enter only the last 4 digits of the account number.');
+      final number = f.text('account');
+      final d = CardDetails(accountNumber: number.length > 4 ? number : '', cardNumber: onlyDigits(f.text('card')), expiry: f.text('expiry'), cvc: f.text('cvc'), kind: f.value('kind'));
+      if (!d.isEmpty && !await device.hasScreenLock()) return needsScreenLock;
       final typed = f.number('balance');
       final balance = typed == null ? null : toMinor(typed);
       // An untouched balance keeps its own time and source.
       final same = a != null && balance == a.balance;
-      await p.save(
+      await p.saveWith(
         BankAccount(
           id: a?.id,
           bank: f.text('bank'),
-          lastDigits: digits,
+          lastDigits: number.length > 4 ? number.substring(number.length - 4) : number,
           balance: balance,
           balanceAt: same ? a.balanceAt : (balance == null ? null : DateTime.now()),
           fromBank: same && a.fromBank,
           createdAt: a?.createdAt ?? DateTime.now(),
         ),
+        d,
       );
       return null;
     },
@@ -102,18 +175,16 @@ class AccountsScreen extends StatelessWidget {
                 children: staggered([
                   const HeroCard(child: TotalBalance()),
                   for (final a in p.items)
-                    Builder(
+                    Padding(
                       key: ValueKey(a.id),
-                      builder: (context) => AppCard(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 0, 10),
-                        onTap: () => openAccount(context, a),
-                        child: Row(
-                          children: [
-                            const RoundIcon('accounts', size: 46),
-                            const SizedBox(width: 14),
-                            Expanded(child: AccountLine(a)),
-                            ItemMenu(onEdit: () => showAccountForm(context, a), onDelete: () => confirmDelete(context, a.label, () => context.read<BankAccountProvider>().remove(a.id!))),
-                          ],
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: BankCard(
+                            a,
+                            menu: ItemMenu(onEdit: () => showAccountForm(context, a), onDelete: () => confirmDelete(context, a.label, () => context.read<BankAccountProvider>().remove(a.id!))),
+                          ),
                         ),
                       ),
                     ),
@@ -173,7 +244,7 @@ class AccountLine extends StatelessWidget {
             children: [
               Expanded(
                 flex: 3,
-                child: Text(account.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall),
+                child: Text(account.label, maxLines: 3, overflow: TextOverflow.ellipsis, style: text.titleSmall),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -250,12 +321,14 @@ class _AccountScreenState extends State<AccountScreen> {
     final cur = context.watch<SettingsProvider>().currency;
     final a = p.byId(widget.accountId);
     if (a == null) return const Scaffold();
+    final all = p.transactionsOf(a.id!), now = DateTime.now();
+    int thisMonth({required bool income}) => all.where((t) => t.isIncome == income && t.date.year == now.year && t.date.month == now.month).fold(0, (sum, t) => sum + t.amount);
     final list = [
-      for (final t in p.transactionsOf(a.id!))
+      for (final t in all)
         if (_credit == null || t.isIncome == _credit) t,
     ];
     return AppPage(
-      title: a.label,
+      title: a.bank,
       actions: [
         ItemMenu(
           onEdit: () => showAccountForm(context, a),
@@ -275,15 +348,26 @@ class _AccountScreenState extends State<AccountScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.t('Last known balance')),
+                      Text([context.t('Last known balance'), if (a.lastDigits.isNotEmpty) 'A/c ··${a.lastDigits}'].join(' · ')),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(a.balance == null ? '—' : cur.minor(a.balance!), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
                       ),
                       Text(balanceNote(context, a), style: const TextStyle(fontSize: 13)),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          HeroFigure(Icons.south_west_rounded, context.t('Credits this month'), cur.minor(thisMonth(income: true))),
+                          const SizedBox(width: 12),
+                          HeroFigure(Icons.north_east_rounded, context.t('Debits this month'), cur.minor(thisMonth(income: false))),
+                        ],
+                      ),
                     ],
                   ),
                 ),
+                // Money that came in may be waiting there, and is not in the list yet.
+                ReviewBanner(onOpen: (_) => Navigator.of(context).push(RevealRoute<void>(world: World.money, builder: (_) => const DetectionScreen()))),
+                CardDetailsCard(account: a, onAdd: () => showAccountForm(context, a)),
                 FilterChips<bool?>(options: {null: context.t('All'), true: context.t('Credit'), false: context.t('Debit')}, value: _credit, onChanged: (v) => setState(() => _credit = v)),
               ],
             ),

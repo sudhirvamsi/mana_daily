@@ -126,6 +126,24 @@ void main() {
     expect(wrong, isEmpty);
   });
 
+  test('money that comes in is a credit, also as UPI apps say it', () {
+    for (final (sender, text) in [
+      ('AD-CBSSBI-S', 'Your A/C XXXXX121234 Credited INR 500.00 on 27/12/26 -Deposit by transfer from RAVI. Avl Bal INR 60,000.00-SBI'),
+      ('VK-BOBTXN-S', 'Rs.500.00 Credited to A/c ...1234 thru UPI/612345678901 by ravi_ybl. Total Bal:Rs.1000.00CR. Avlbl Amt:Rs.1000.00(27-12-2026 10:00:00) - Bank of Baroda'),
+      ('VM-HDFCBK-S', 'Credit Alert!\nRs.500.00 credited to HDFC Bank A/c XX1234 on 27-12-26 from VPA ravi@okaxis (UPI 612345678901)'),
+    ]) {
+      final m = parse(text, sender)!;
+      expect((m.kind, m.amount, m.digits, m.clear), (MessageKind.credit, 50000, '1234', true), reason: text);
+    }
+    for (final text in ['RAVI KUMAR paid you ₹500.00', 'RAVI KUMAR has sent ₹500 to your bank account.', 'Received ₹500 from RAVI KUMAR']) {
+      final m = parse(text, 'Google Pay')!;
+      expect((m.kind, m.amount, m.party), (MessageKind.credit, 50000, 'RAVI KUMAR'), reason: text);
+    }
+    for (final text in ['You paid ₹500 to RAVI KUMAR', 'Rs 500 sent to RAVI from A/c XX1234. Thank you']) {
+      expect(parse(text, 'Google Pay')!.kind, MessageKind.debit, reason: text);
+    }
+  });
+
   test('a card payment never points at a bank account, and a limit is not a balance', () {
     final m = parse('Rs 2,499.00 spent on your SBI Credit Card ending 4455 at AMAZON on 26/12/26. Avl limit Rs 50,000.00', 'VM-SBICRD-S')!;
     expect((m.kind, m.amount, m.isCard, m.digits, m.balance, m.category, m.clear), (MessageKind.debit, 249900, true, null, null, 'Shopping', true));
@@ -148,8 +166,7 @@ void main() {
   for (final (why, text) in [
     ('OTP', '123456 is your OTP for a transaction of Rs 500 debited at AMAZON. Do not share.'),
     ('OTP at the end', 'OTP for payment of INR 500.00 at Flipkart is 987654'),
-    ('failed', 'Your UPI payment of Rs 500 from A/c XX1234 failed. Amount if debited will be refunded.'),
-    ('declined', 'Transaction of Rs 900 on A/c XX1234 declined due to insufficient balance'),
+    ('money request without "has"', 'RAVI requested ₹500 from you'),
     ('money request', 'RAVI has requested Rs 500 from you. Once approved it will be debited from A/c XX1234'),
     ('advert', 'You are eligible for a pre-approved loan of Rs 5,00,000! Apply now'),
     ('plain future debit', 'Rs 199 will be debited from A/c XX1234 on 28-12-26 for your subscription'),
@@ -160,6 +177,90 @@ void main() {
   ]) {
     test('ignores: $why', () => expect(parse(text), isNull));
   }
+
+  // The wording of real apps changes; these are the shapes we know of.
+  group('payment apps', () {
+    ParsedMessage? app(String t) => parseBankMessage(t, received: now, fromApp: true);
+    for (final text in [
+      'RAVI KUMAR\nhas sent ₹500 to your bank account',
+      'PhonePe\nRAVI KUMAR has sent ₹500 to your bank account',
+      'Money received\nYou have received ₹500 from RAVI KUMAR',
+      'Received ₹500\nFrom RAVI KUMAR',
+      '₹500 received\nRAVI KUMAR sent you money',
+      'Payment received\n₹500 received from RAVI KUMAR',
+      'Payment Received\nPayment of ₹500 received from RAVI KUMAR',
+      'Payment received\nRAVI KUMAR ₹500',
+      'PhonePe Business\nReceived payment of Rs. 500 from RAVI KUMAR',
+      'Google Pay\nRAVI KUMAR paid you ₹500.00',
+    ]) {
+      test('received: $text', () {
+        final m = app(text)!;
+        expect((m.kind, m.amount, m.party, m.method, m.isRefund, m.clear), (MessageKind.credit, 50000, 'RAVI KUMAR', 'UPI', false, true));
+      });
+    }
+    for (final text in ['Paid ₹500 to RAVI KUMAR', 'PhonePe\nYou paid ₹500 to RAVI KUMAR', 'Payment successful\nPayment of ₹500 to RAVI KUMAR is successful']) {
+      test('sent: $text', () {
+        final m = app(text)!;
+        expect((m.kind, m.amount, m.party, m.clear), (MessageKind.debit, 50000, 'RAVI KUMAR', true));
+      });
+    }
+    for (final (text, party) in const [
+      ('RAVI KUMAR\nhas sent ₹500 to your State Bank of India account', 'RAVI KUMAR'),
+      ('RAVI KUMAR\nhas sent ₹500 to your HDFC Bank account XX1234', 'RAVI KUMAR'),
+      ('RAVI KUMAR\ntransferred ₹500 to you', 'RAVI KUMAR'),
+      ('RAVI KUMAR\nhas added ₹500 to your bank account', 'RAVI KUMAR'),
+      ('RAVI KUMAR\n₹500 credited to your bank account', 'RAVI KUMAR'),
+      ('₹500 received from RAVI KUMAR 🎉', 'RAVI KUMAR'),
+      ('You have received ₹500 from ******3210', '******3210'),
+      ('9876543210\nhas sent ₹500 to your bank account', '9876543210'),
+      ('M/s SRI TRADERS\nhas sent ₹500 to your bank account', 'M/s SRI TRADERS'),
+      ('Ravi-Kumar K\nhas sent ₹500 to your bank account', 'Ravi-Kumar K'),
+      ('రవి\nhas sent ₹500 to your bank account', 'రవి'),
+    ]) {
+      test('received, less usual: $text', () {
+        final m = app(text)!;
+        expect((m.kind, m.amount, m.party, m.clear), (MessageKind.credit, 50000, party, true));
+      });
+    }
+    test('what may be the user\'s own payment is not added as income', () {
+      expect(app('SWIGGY\n₹500 received')?.clear, isNot(true));
+      for (final text in ['You sent ₹500 to your HDFC Bank account', 'You have transferred ₹500 to your SBI account', 'Paid ₹500 to your HDFC loan account', 'Paid ₹500 to your credit card account']) {
+        expect(app(text)?.kind, MessageKind.debit, reason: text);
+      }
+    });
+    test('chat, adverts and bill receipts are not taken for income', () {
+      expect(app('RAVI\nI sent you ₹500 yesterday')?.clear, isNot(true));
+      expect(app('You received a scratch card worth ₹500'), isNull);
+      expect(app('We have received your payment of ₹500 towards electricity'), isNull);
+    });
+  });
+
+  test('failed payments are recognised, and never as a debit', () {
+    for (final (fromApp, text, party) in const [
+      (false, 'Your UPI payment of Rs 500 from A/c XX1234 failed. Amount if debited will be refunded.', ''),
+      (false, 'Transaction of Rs 500 on A/c XX1234 declined due to insufficient balance', ''),
+      (true, 'Payment failed\nPayment of ₹500 to RAVI KUMAR failed', 'RAVI KUMAR'),
+    ]) {
+      final m = parseBankMessage(text, received: now, fromApp: fromApp)!;
+      expect((m.kind, m.amount, m.party), (MessageKind.failed, 50000, party), reason: text);
+    }
+  });
+
+  test('refunds and reversals are money that came back', () {
+    for (final text in [
+      'Refund of Rs 500 from AMAZON has been credited to your A/c XX1234',
+      'Rs 500 refunded to your A/c XX1234 by AMAZON',
+      'Rs 500 debited from A/c XX1234 on 26-12-26 has been reversed',
+    ]) {
+      final m = parse(text, 'VM-HDFCBK-S')!;
+      expect((m.kind, m.amount, m.isRefund, m.category, m.clear), (MessageKind.credit, 50000, true, 'Refund', true), reason: text);
+    }
+    expect(parse('Your refund of Rs 500 will be credited in 5 days', 'VM-HDFCBK-S'), isNull, reason: 'only a promise');
+  });
+
+  test('"if this was not you" does not hide a real debit', () {
+    expect(parse('Rs 500 debited from A/c XX1234. If this was not you, call 18001234', 'VM-HDFCBK')?.amount, 50000);
+  });
 
   test('a warning about OTP does not hide a real debit', () {
     expect(parse('Rs 500 debited from A/c XX1234 on 26-12-26. Never share OTP. Call 18001234', 'VM-HDFCBK')?.amount, 50000);

@@ -6,7 +6,8 @@ class BankAccount extends Entity {
   final int? id;
   final String bank;
 
-  /// Up to four digits. The full number is never asked for or stored.
+  /// Up to four digits, which connect bank messages to this account. A full
+  /// number, if entered, is only in the encrypted CardVault.
   final String lastDigits;
 
   /// The last balance somebody actually stated, in minor units, and when: the

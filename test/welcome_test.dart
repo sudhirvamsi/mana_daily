@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maviq/features/detection/inbox.dart';
 import 'package:maviq/app.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
 void main() {
-  Future<TestEnv> start(WidgetTester tester, {Size size = const Size(400, 900), double text = 1, bool biometrics = false, bool asked = true}) async {
+  Future<TestEnv> start(WidgetTester tester, {Size size = const Size(400, 900), double text = 1, bool biometrics = false, bool asked = true, InboxStatus? inbox}) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
@@ -14,6 +15,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final env = (await tester.runAsync(() => createEnv(prefs: {'messages_asked': asked}, noIsolate: true)))!;
     addTearDown(env.close);
+    if (inbox != null) env.inbox.now = inbox;
     (env.services.lock.device as FakeDevice)
       ..biometrics = biometrics
       ..answer = true;
@@ -64,16 +66,51 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('I agree'), findsOneWidget);
-    await tap(tester, 'Cancel');
+    await tap(tester, 'Not now');
     expect(env.inbox.now.on, isFalse);
     expect(env.inbox.opened, 0);
     expect(env.services.settings.messagesAsked, isTrue);
-    await tap(tester, 'Turn on bank messages');
+    await tap(tester, 'Add payments automatically');
     await tap(tester, 'I agree');
     expect(env.inbox.now.on, isTrue);
     expect(env.inbox.opened, 1);
-    expect(find.text('One step left: allow access'), findsOneWidget);
+    expect(find.text('One step left'), findsOneWidget);
+
+    // The user turns the switch on in Android and comes back.
+    env.inbox.now = const InboxStatus(allowed: true, on: true, apps: true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (var i = 0; i < 20 && find.textContaining('All set!').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('All set!'), findsOneWidget);
+    expect(find.text('One step left'), findsNothing);
+    // As after an update from a version that left payment apps off.
+    env.inbox.now = const InboxStatus(allowed: true, on: true);
+    await env.services.detection.configure(apps: false);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add PhonePe payments too');
+    await tap(tester, 'I agree');
+    expect((env.inbox.now.apps, env.inbox.opened), (true, 1), reason: 'access was already given');
+    expect(find.text('Add PhonePe payments too'), findsNothing);
   });
+
+  for (final agree in [true, false]) {
+    testWidgets('after an update payment apps are offered once: ${agree ? 'agreed' : 'refused'}', (tester) async {
+      final env = await start(tester, inbox: const InboxStatus(allowed: true, on: true));
+      await tester.enterText(find.byType(TextField), 'Asha');
+      await tap(tester, 'Continue');
+      await tap(tester, 'Not now');
+      for (var i = 0; i < 20 && find.text('I agree').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+      await tap(tester, agree ? 'I agree' : 'Not now');
+      expect((env.inbox.now.on, env.inbox.now.apps, env.inbox.opened), (true, agree, 0));
+      expect(env.services.settings.appsAsked, isTrue);
+    });
+  }
 
   testWidgets('without a fingerprint on the phone the PIN is the last step', (tester) async {
     final env = await start(tester);

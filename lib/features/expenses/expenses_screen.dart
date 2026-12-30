@@ -16,7 +16,8 @@ import 'money_transaction.dart';
 import 'transaction_provider.dart';
 
 /// A [tx] without an id pre-fills a new entry, e.g. from a bank message.
-Future<bool> showTransactionForm(BuildContext context, {MoneyTransaction? tx, bool income = false}) {
+/// [onSaved] gets its number.
+Future<bool> showTransactionForm(BuildContext context, {MoneyTransaction? tx, bool income = false, ValueChanged<int>? onSaved}) {
   final p = context.read<TransactionProvider>();
   final symbol = context.read<SettingsProvider>().currency.symbol;
   return showFormSheet(
@@ -49,7 +50,7 @@ Future<bool> showTransactionForm(BuildContext context, {MoneyTransaction? tx, bo
       if (amount < 1) return context.t('Enter a valid number');
       if (AccountField.missing(f)) return context.t('Choose a bank account, or None.');
       final isIncome = f.value<bool>('income');
-      await p.save(
+      final id = await p.save(
         MoneyTransaction(
           id: tx?.id,
           isIncome: isIncome,
@@ -61,9 +62,11 @@ Future<bool> showTransactionForm(BuildContext context, {MoneyTransaction? tx, bo
           accountId: AccountField.chosen(f, old: tx?.accountId),
           detected: tx?.detected ?? false,
           reference: tx?.reference ?? '',
+          sourceApp: tx?.sourceApp ?? '',
           createdAt: tx?.createdAt ?? DateTime.now(),
         ),
       );
+      onSaved?.call(id);
       return null;
     },
   );

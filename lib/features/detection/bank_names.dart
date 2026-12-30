@@ -3,7 +3,7 @@
 final List<(String, RegExp)> _banks = [
   for (final (name, pattern) in const [
     ('HDFC Bank', r'HDFCB[KN]|\bHDFC\b'),
-    ('State Bank of India', r'SBI(INB|UPI|PSG|BNK|SMS|CRD)|\bSBI\b|State Bank of India'),
+    ('State Bank of India', r'SBI(INB|UPI|PSG|BNK|SMS|CRD)|CBSSBI|ATMSBI|\bSBI\b|State Bank of India'),
     ('ICICI Bank', r'ICICI[BT]|\bICICI\b'),
     ('Axis Bank', r'AXISB[KN]|AXISMR|\bAxis\b'),
     ('Kotak Mahindra Bank', r'KOTAKB|\bKotak\b'),

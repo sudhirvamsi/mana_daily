@@ -59,7 +59,7 @@ class _BackupScreenState extends State<BackupScreen> {
   Future<bool> _warn() => confirm(
     context,
     title: context.t('Before you continue'),
-    message: context.t('This file is not encrypted. Anyone who opens it can read your notes, money and health data. Keep it somewhere safe.'),
+    message: context.t('This file is not encrypted. Anyone who opens it can read your notes, money and health data. Keep it somewhere safe. Full account and card numbers are not in it.'),
     action: context.t('Continue'),
     destructive: false,
   );

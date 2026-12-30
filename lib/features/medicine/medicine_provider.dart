@@ -3,8 +3,11 @@ import 'medicine.dart';
 import 'medicine_repository.dart';
 
 class MedicineProvider extends CrudProvider<Medicine> {
-  MedicineProvider(MedicineRepository super.repository, {super.onChanged}) : _repo = repository;
+  MedicineProvider(MedicineRepository super.repository, {super.onChanged, this.onMarked}) : _repo = repository;
   final MedicineRepository _repo;
+
+  /// Runs when a dose was marked, so that its notifications go away.
+  final void Function(int medicineId, DateTime at)? onMarked;
   List<DoseLog> logs = const [];
 
   @override
@@ -25,6 +28,7 @@ class MedicineProvider extends CrudProvider<Medicine> {
 
   Future<void> mark(Dose d, DoseStatus? status) async {
     await _repo.mark(d.medicine.id!, d.at, status);
+    if (status != null) onMarked?.call(d.medicine.id!, d.at);
     await changed();
   }
 

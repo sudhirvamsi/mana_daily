@@ -103,7 +103,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
               ),
             ),
           NoticeCard(
-            context.t('Your PIN is kept only on this phone, scrambled, and is never put in a backup. While the lock is on, screenshots are blocked and the app is hidden in Recents.'),
+            context.t('Your PIN is kept only on this phone, scrambled, and is never put in a backup.'),
             icon: Icons.shield_outlined,
           ),
           NoticeCard(

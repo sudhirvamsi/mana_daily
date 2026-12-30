@@ -46,6 +46,19 @@ void main() {
     expect(s.notes.items.single.title, 'Later', reason: 'the safety copy brings the replaced data back');
   });
 
+  test('a backup from before payment sources can still be restored', () async {
+    final s = env.services;
+    await s.transactions.save(MoneyTransaction(isIncome: true, amount: 500, category: 'Salary', method: 'UPI', date: dateOnly(now), createdAt: now));
+    final json = jsonDecode(utf8.decode(await s.backup.create())) as Map<String, Object?>;
+    json['database_version'] = 5;
+    for (final r in (json['tables']! as Map)['transactions'] as List) {
+      (r as Map).remove('source_app');
+    }
+    await s.backup.restore(utf8.encode(jsonEncode(json)));
+    await s.reloadAfterRestore();
+    expect((s.transactions.items.single.amount, s.transactions.items.single.sourceApp), (500, ''));
+  });
+
   test('bad files are refused and change nothing', () async {
     final s = env.services;
     await s.notes.save(note('Safe'));

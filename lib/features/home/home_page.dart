@@ -44,7 +44,7 @@ class HomePage extends StatelessWidget {
       Entrance(
         child: Row(
           children: [
-            const AppLogo(size: 46),
+            const LiveLogo(size: 46),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -72,7 +72,7 @@ class HomePage extends StatelessWidget {
       const SizedBox(height: 20),
       const Entrance(index: 1, child: _BalancePanel()),
       const Entrance(index: 2, child: _QuickActions()),
-      MessageAccessCard(onOpen: (c) => openTool(c, toolById('messages')!)),
+      const MessageAccessCard(),
       ReviewBanner(onOpen: (c) => openTool(c, toolById('messages')!)),
       Entrance(index: 3, child: BanksCard(onOpen: (c) => openTool(c, toolById('accounts')!))),
       const _Section(ToolGroup.money, ['expenses', 'payments', 'budgets', 'savings']),

@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 /**
@@ -21,12 +22,15 @@ import java.util.UUID
 object BankInbox {
     @Volatile var onArrival: (() -> Unit)? = null
 
-    private const val MAX_WAITING = 500
+    private const val MAX_WAITING = 5000
     private const val MAX_LENGTH = 2000
 
     private val emailApps = setOf("com.google.android.gm", "com.microsoft.office.outlook", "com.yahoo.mobile.client.android.mail", "com.samsung.android.email.provider")
+    // The same list as paymentApps in payment_sources.dart.
     private val moneyApps = setOf(
-        "com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp",
+        "com.phonepe.app", "com.phonepe.app.business", "com.google.android.apps.nbu.paisa.user", "com.google.android.apps.nbu.paisa.merchant",
+        "net.one97.paytm", "com.paytm.business", "in.org.npci.upiapp", "in.amazon.mShop.android.shopping", "com.dreamplug.androidapp",
+        "com.mobikwik_new", "com.freecharge.android", "com.naviapp", "money.super.payments",
         "com.sbi.lotusintouch", "com.sbi.SBIFreedomPlus", "com.snapwork.hdfc", "com.csam.icici.bank.imobile",
         "com.axis.mobile", "com.msf.kbank.mobile",
     )
@@ -38,7 +42,7 @@ object BankInbox {
     )
 
     private val money = Regex("""(\brs\.?|\binr\.?|₹)\s*:?\s*-?\d|\b(debited|credited)\s+(by|with|for)\s+\d|\bbal(ance)?\b\W{0,8}\d""", RegexOption.IGNORE_CASE)
-    private val event = Regex("""\b(credited|debited|deposited|withdrawn|spent|sent|paid|received|deducted|transferred|refunded|purchase|bal|balance|avlbal|emi|instal+ments?|debit|credit|money transfer)\b|\d\s*dr\b""", RegexOption.IGNORE_CASE)
+    private val event = Regex("""\b(credited|debited|deposited|withdrawn|spent|sent|paid|received|deducted|transferred|added|refunded|purchase|bal|balance|avlbal|emi|instal+ments?|debit|credit|money transfer|refund|reversed|reversal|failed|declined|unsuccessful|successful|completed)\b|\d\s*dr\b""", RegexOption.IGNORE_CASE)
     // The same rule as isOtp in message_parser.dart, so that a code never touches storage.
     private val otp = Regex(
         """\botp\b\W{0,3}(?:(?:is|no|code)\W{1,3})?\d{4,8}\b|\b(?:otp|code|password|pin)\b.{0,80}\bis\W{0,3}\d{4,8}\b|\b\d{4,8}\b\s+(?:is|as)\b.{0,40}\b(?:otp|password|code|pin)\b""",
@@ -79,12 +83,17 @@ object BankInbox {
         "hidden" to prefs(c).getLong("hidden", 0),
         "allowed" to NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName),
         "on" to isOn(c),
-        "apps" to prefs(c).getBoolean("apps", false),
+        "apps" to prefs(c).getBoolean("apps", true),
         "email" to prefs(c).getBoolean("email", false),
+        "offApps" to offApps(c).toList(),
+        "lost" to prefs(c).getLong("lost", 0),
     )
 
-    fun configure(c: Context, on: Boolean, apps: Boolean, email: Boolean) {
-        val edit = prefs(c).edit().putBoolean("on", on).putBoolean("apps", apps).putBoolean("email", email)
+    /** Payment apps the user has switched off one by one. */
+    private fun offApps(c: Context): Set<String> = prefs(c).getStringSet("off_apps", null).orEmpty()
+
+    fun configure(c: Context, on: Boolean, apps: Boolean, email: Boolean, offApps: Set<String>) {
+        val edit = prefs(c).edit().putBoolean("on", on).putBoolean("apps", apps).putBoolean("email", email).putStringSet("off_apps", offApps)
         if (on && !isOn(c)) edit.putLong("since", System.currentTimeMillis())
         edit.apply()
     }
@@ -92,22 +101,31 @@ object BankInbox {
     /** What kind of app this is, or null if its notifications must be left alone. */
     fun originOf(c: Context, packageName: String): String? = when {
         packageName == Telephony.Sms.getDefaultSmsPackage(c) || packageName in smsApps -> "sms"
-        packageName in moneyApps && prefs(c).getBoolean("apps", false) -> "app"
+        packageName in moneyApps && prefs(c).getBoolean("apps", true) && packageName !in offApps(c) -> "app"
         packageName in emailApps && prefs(c).getBoolean("email", false) -> "email"
         else -> null
     }
 
-    fun add(c: Context, text: String, sender: String, time: Long, origin: String): Boolean {
+    fun add(c: Context, text: String, sender: String, time: Long, origin: String, app: String = "", chat: Boolean = false): Boolean {
         val body = text.trim().take(MAX_LENGTH)
         if (!isFinancial(body)) return false
         val dir = File(c.filesDir, "bank_inbox").apply { mkdirs() }
-        if ((dir.list()?.size ?: 0) >= MAX_WAITING) return false
+        if ((dir.list()?.size ?: 0) >= MAX_WAITING) {
+            mark(c, "lost", time)
+            return false
+        }
         val name = "%015d_%s".format(time, UUID.randomUUID())
-        val json = JSONObject().put("text", body).put("sender", sender.take(80)).put("time", time).put("origin", origin)
+        val json = JSONObject().put("text", body).put("sender", sender.take(80)).put("time", time).put("origin", origin).put("app", app).put("chat", chat)
         // Written aside and renamed, so that a half-written file is never read.
         val part = File(dir, "$name.part")
-        part.writeText(json.toString())
-        part.renameTo(File(dir, "$name.json"))
+        FileOutputStream(part).use {
+            it.write(json.toString().toByteArray())
+            it.fd.sync() // Still there if the phone loses power now.
+        }
+        if (!part.renameTo(File(dir, "$name.json"))) {
+            part.delete()
+            return false
+        }
         if (origin == "sms") mark(c, "found", time)
         onArrival?.invoke()
         return true

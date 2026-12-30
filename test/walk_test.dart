@@ -48,6 +48,37 @@ void main() {
     expect(p.stepsOn(DateTime.now()), 100);
   });
 
+  test('steps taken while the app was in the background show on its return', () async {
+    final w = env.services.walking;
+    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 2300));
+    await w.start();
+    await settle();
+    expect(w.stepsOn(DateTime.now()), 0);
+    // Android reports none of these to a listener that was already there.
+    steps.count = steps.count! + 500;
+    await w.start();
+    await settle();
+    expect(w.stepsOn(DateTime.now()), 500);
+    // Coming back right after a step loses nothing and counts nothing twice.
+    steps.walk(7);
+    await w.start();
+    await w.start();
+    await settle();
+    expect(w.stepsOn(DateTime.now()), 507);
+  });
+
+  test('a sensor that is silent until the next step says so', () async {
+    steps.count = null;
+    final w = env.services.walking;
+    await w.start();
+    expect(w.status, StepStatus.waiting);
+    steps.walk(1);
+    await Future<void>.delayed(Duration.zero);
+    expect(w.status, StepStatus.counting);
+    await w.start();
+    expect(w.status, StepStatus.counting);
+  });
+
   test('a walk goes on after the app was closed', () async {
     await env.services.walking.startWalk();
     steps.count = steps.count! + 400; // Walked while nothing was listening.

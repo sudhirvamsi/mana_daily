@@ -18,5 +18,5 @@ void main() {
     expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
   });
 
-  test('tool ids are unique', () => expect(appTools.map((t) => t.id).toSet(), hasLength(25)));
+  test('tool ids are unique', () => expect(appTools.map((t) => t.id).toSet(), hasLength(26)));
 }

@@ -3,7 +3,7 @@ import '../../shared/providers/crud_provider.dart';
 import 'water_log.dart';
 
 class WaterProvider extends CrudProvider<WaterLog> {
-  WaterProvider(super.repository);
+  WaterProvider(super.repository, {super.onChanged});
   Map<String, int> _byDay = const {};
 
   @override

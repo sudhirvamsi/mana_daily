@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,8 @@ import 'package:maviq/features/accounts/accounts_screen.dart';
 import 'package:maviq/features/accounts/bank_account.dart';
 import 'package:maviq/features/birthdays/birthday.dart';
 import 'package:maviq/features/budgets/budget.dart';
+import 'package:maviq/features/detection/detection_repository.dart';
+import 'package:maviq/features/detection/detection_screen.dart';
 import 'package:maviq/features/detection/inbox.dart';
 import 'package:maviq/features/expenses/money_transaction.dart';
 import 'package:maviq/features/health_notes/health_note.dart';
@@ -32,6 +35,9 @@ import 'package:maviq/features/settings/backup_screen.dart';
 import 'package:maviq/features/settings/notification_settings_screen.dart';
 import 'package:maviq/features/shopping/shopping_item.dart';
 import 'package:maviq/features/todo/todo_task.dart';
+import 'package:maviq/features/tracker/payment_details_screen.dart';
+import 'package:maviq/features/tracker/payment_list_screen.dart';
+import 'package:maviq/features/tracker/tracked_payment.dart';
 import 'package:maviq/features/walking/step_repository.dart';
 import 'package:maviq/features/walking/walk_report_screen.dart';
 import 'package:maviq/features/walking/walk_screen.dart';
@@ -60,6 +66,22 @@ Future<void> seed(TestEnv env) async {
   for (final text in const ['Your account XX1234 is debited with Rs. 5,000.', 'Available balance is Rs. 75,000.', 'EMI of Rs 3,150 for loan with Bajaj Finserv is due on 05/01/2027']) {
     await s.detection.paste(text);
   }
+  for (final (i, text) in const [
+    'RAVI KUMAR\nhas sent ₹500 to your bank account',
+    'Paid ₹12,34,567.50 to A Rather Long Merchant Name Private Ltd',
+    'Refund of ₹250 from AMAZON has been credited',
+    'Payment failed\nPayment of ₹900 to SITA DEVI failed',
+  ].indexed) {
+    await DetectionRepository(s.database).process(
+      IncomingMessage(
+        text: text,
+        time: now.subtract(Duration(seconds: i)),
+        origin: MessageOrigin.app,
+        app: 'com.phonepe.app',
+      ),
+    );
+  }
+  await s.loadAll();
   env.inbox.now = InboxStatus(allowed: true, on: true, connected: false, smsApp: 'Messages', seen: now, hidden: now);
   await s.detection.configure(on: true);
   for (final (income, amount, category) in const [(true, 1234567890, 'Salary'), (false, 98765432, 'Entertainment'), (false, 5000, 'Food')]) {
@@ -92,7 +114,7 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting();
     // The real font, so that overflow checks mean something.
-    final font = FontLoader('GoogleSansFlex')..addFont(File('assets/fonts/GoogleSansFlex.ttf').readAsBytes().then(ByteData.sublistView));
+    final font = FontLoader('Lexend')..addFont(File('assets/fonts/Lexend.ttf').readAsBytes().then(ByteData.sublistView));
     await font.load();
   });
 
@@ -176,6 +198,10 @@ void main() {
         'backup': (_) => const BackupScreen(),
         'privacy': (_) => const PrivacyScreen(),
         'about': (_) => const AboutScreen(),
+        'payment list': (_) => PaymentListScreen(month: DateTime.now()),
+        'payment apps': (_) => const PaymentAppsScreen(),
+        if (data) 'payment': (_) => PaymentDetailsScreen(payment: trackedIn(env.services.transactions.items).first),
+        if (data) 'failed payment': (_) => PaymentDetailsScreen(payment: TrackedPayment.failed(env.services.detection.failed.single)),
         if (data) 'account': (_) => AccountScreen(accountId: env.services.accounts.items.first.id!),
         if (data) 'goal': (_) => GoalScreen(goalId: env.services.savings.items.first.id!),
         if (data) 'loan': (_) => LoanScreen(loanId: env.services.loans.items.first.id!),
@@ -248,6 +274,48 @@ void main() {
     expect(find.textContaining('₹250.50'), findsWidgets);
   });
 
+  testWidgets('a card is added with its company found, and its numbers need the owner', (tester) async {
+    final env = await start(tester, data: false);
+    Future<void> press(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pump();
+      await tester.tap(f);
+      await settle(tester);
+    }
+
+    openToolFromNotification(env.services, 'accounts');
+    await settle(tester);
+    await press(find.text('Add bank'));
+    for (final (i, v) in const ['SBI', '123456789012', '500', '4111111111111112', '0828', '737'].indexed) {
+      await tester.enterText(find.byType(TextFormField).at(i), v);
+    }
+    await tester.pump();
+    expect(find.text('VISA'), findsOneWidget);
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await press(save);
+    expect(env.services.accounts.items, isEmpty, reason: 'the card number has a typing mistake');
+    await tester.enterText(find.byType(TextFormField).at(3), '4111111111111111');
+    env.device.screenLock = false;
+    await press(save);
+    expect(env.services.accounts.items, isEmpty, reason: 'the phone has no screen lock');
+    env.device.screenLock = true;
+    await press(save);
+    expect(env.services.accounts.items.single.lastDigits, '9012');
+    expect(find.textContaining('1111'), findsOneWidget);
+    expect(find.textContaining('737'), findsNothing);
+
+    await press(find.text('SBI'));
+    await press(find.text('Show'));
+    expect(find.text('737'), findsNothing, reason: 'the owner did not confirm');
+    env.device.answer = true;
+    await press(find.text('Show'));
+    for (final v in ['123456789012', '4111 1111 1111 1111', '08/28', '737']) {
+      expect(find.text(v), findsOneWidget);
+    }
+    await tester.pump(const Duration(seconds: 31));
+    expect(find.text('737'), findsNothing, reason: 'hidden again by itself');
+  });
+
   testWidgets('each bank shows its own balance, and an expense asks for its bank', (tester) async {
     final env = await start(tester, data: false);
     final now = DateTime.now();
@@ -279,6 +347,49 @@ void main() {
     expect(find.textContaining('1 transaction after this'), findsOneWidget);
   });
 
+  testWidgets('payment tracker: totals, filters, search and the message of a payment', (tester) async {
+    final env = await start(tester, data: false);
+    Future<Outcome> add(String text, String app) => DetectionRepository(env.services.database).process(IncomingMessage(text: text, time: DateTime.now(), origin: MessageOrigin.app, app: app));
+    await tester.runAsync(() async {
+      await add('RAVI KUMAR\nhas sent ₹500 to your bank account', 'com.phonepe.app');
+      await add('Paid ₹120 to SITA', 'net.one97.paytm');
+      await add('Payment failed\nPayment of ₹900 to GITA failed', 'com.phonepe.app');
+      await env.services.loadAll();
+    });
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first)..push(MaterialPageRoute<void>(builder: toolById('tracker')!.build));
+    await settle(tester);
+    expect(find.text('₹380'), findsOneWidget, reason: '500 in, 120 out, the failed 900 not counted');
+    nav.push(MaterialPageRoute<void>(builder: (_) => PaymentListScreen(month: DateTime.now())));
+    await settle(tester);
+    expect(find.text('+₹500').hitTestable(), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Paytm'));
+    await settle(tester);
+    expect(find.text('+₹500').hitTestable(), findsNothing);
+    expect(find.text('−₹120').hitTestable(), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All apps'));
+    await tester.enterText(find.byType(TextField), 'ravi');
+    await settle(tester);
+    expect(find.text('−₹120').hitTestable(), findsNothing);
+    await tester.tap(find.text('+₹500').hitTestable());
+    await settle(tester);
+    expect(find.textContaining('has sent ₹500 to your bank account'), findsOneWidget);
+    expect(find.text('PhonePe'), findsWidgets);
+  });
+
+  testWidgets('on iOS the tracker explains itself and touches nothing', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await start(tester, data: false);
+      for (final id in ['tracker', 'messages']) {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: toolById(id)!.build));
+        await settle(tester);
+        expect(find.text('Not available on this device').hitTestable(), findsOneWidget);
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('detection asks for consent first, and a pasted message is added after review', (tester) async {
     final env = await start(tester, data: false);
     tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: toolById('messages')!.build));
@@ -286,14 +397,14 @@ void main() {
     await tester.tap(find.text('Turn on'));
     await settle(tester);
     expect(env.inbox.now.on, isFalse);
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Not now'));
     await settle(tester);
     expect((env.inbox.now.on, env.inbox.opened), (false, 0));
     await tester.tap(find.text('Turn on'));
     await settle(tester);
     await tester.tap(find.text('I agree'));
     await settle(tester);
-    expect((env.inbox.now.on, env.inbox.opened), (true, 1));
+    expect((env.inbox.now.on, env.inbox.now.apps, env.inbox.opened), (true, true, 1));
 
     await tester.ensureVisible(find.text('Paste a bank message'));
     await tester.tap(find.text('Paste a bank message'));
@@ -432,6 +543,57 @@ void main() {
     expect(find.widgetWithText(ListTile, '1234'), findsOneWidget);
     expect(find.widgetWithText(ListTile, '4567'), findsNothing);
     expect(env.services.walking.stepsOn(last), 4567);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a second tap on Taken does not silently forget the dose', (tester) async {
+    final env = await start(tester);
+    openToolFromNotification(env.services, 'medicine');
+    await settle(tester);
+    DoseStatus? first() => env.services.medicines.dosesOn(DateTime.now()).first.log?.status;
+    final taken = find.widgetWithText(ChoiceChip, 'Taken').first;
+    await tester.tap(taken);
+    await settle(tester);
+    expect(find.text('Already marked as taken'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(first(), DoseStatus.taken);
+    await tester.tap(taken);
+    await settle(tester);
+    await tester.tap(find.text('Remove mark'));
+    await settle(tester);
+    expect(first(), isNull);
+    await settle(tester); // Reminders are planned again.
+  });
+
+  testWidgets('reaching the water goal is celebrated, also with quick taps', (tester) async {
+    final env = await start(tester, data: false);
+    final p = env.services.water;
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
+    openToolFromNotification(env.services, 'water');
+    await settle(tester);
+    final badge = find.byIcon(Icons.emoji_events_rounded);
+    Future<void> add(List<int> amounts) async {
+      await tester.runAsync(() => Future.wait([for (final ml in amounts) p.add(ml)]));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 1000));
+    }
+
+    await add([2000]);
+    expect(badge, findsNothing);
+    expect(find.text('Goal reached!'), findsNothing);
+    await add([250, 250, 250]);
+    expect(badge, findsOneWidget);
+    expect(find.text('2500 ml today. Well done!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    expect(badge, findsNothing);
+    expect(find.text('Goal reached!'), findsOneWidget, reason: 'the vessel keeps saying so');
+    await tester.tap(find.textContaining('1 glass ('));
+    await settle(tester);
+    expect(badge, findsNothing);
+    expect(find.textContaining('already complete: 3000 of 2500 ml'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -576,6 +738,28 @@ void main() {
       await settle(tester);
       expect(tester.getTopLeft(find.text('Home loan')).dx, greaterThanOrEqualTo(431));
       expect(tester.getTopRight(find.byType(NavigationRail)).dx, lessThan(410));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('water settings say how much each reminder asks for', (tester) async {
+      final env = await start(tester, size: const Size(701, 1400));
+      env.services.detailNavigator.currentState!.push(MaterialPageRoute<void>(builder: toolById('water')!.build));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Water settings'));
+      await settle(tester);
+      await tester.tap(find.text('Water reminders'));
+      await settle(tester);
+      // 8 AM to 9 PM, every 2 hours.
+      await tester.enterText(find.byType(TextFormField).hitTestable().first, '4200');
+      await tester.pump();
+      expect(find.text('7 reminders a day, about 600 ml each'), findsOneWidget);
+      expect(find.text('Glass size'), findsNothing);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      expect(find.textContaining('1 glass ('), findsOneWidget);
+      expect(find.textContaining(RegExp('Next: |I did not see|No more water')), findsWidgets);
+      await settle(tester); // The reminders are planned after the sheet closes.
       expect(tester.takeException(), isNull);
     });
 

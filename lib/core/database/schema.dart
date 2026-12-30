@@ -4,7 +4,7 @@ typedef Migration = Future<void> Function(DatabaseExecutor db);
 
 /// Migrations keyed by the version they produce. Never edit a released entry:
 /// add the next number instead.
-final Map<int, Migration> appMigrations = {1: _v1, 2: _v2, 3: _v3, 4: _v4, 5: _v5};
+final Map<int, Migration> appMigrations = {1: _v1, 2: _v2, 3: _v3, 4: _v4, 5: _v5, 6: _v6};
 
 /// Every table that holds user data, parents before children.
 const List<String> dataTables = [
@@ -74,6 +74,30 @@ Future<void> _v5(DatabaseExecutor db) async {
       lat REAL NOT NULL,
       lng REAL NOT NULL)''');
   await db.execute('CREATE INDEX idx_walk_points ON walk_points(walk_started)');
+}
+
+/// What was read from each payment message, kept beside the entry it made.
+/// `bank_messages` stays out of [dataTables], so its text is never backed up.
+Future<void> _v6(DatabaseExecutor db) async {
+  for (final s in const [
+    "ALTER TABLE transactions ADD COLUMN source_app TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE bank_messages ADD COLUMN kind TEXT NOT NULL DEFAULT ''",
+    'ALTER TABLE bank_messages ADD COLUMN amount INTEGER',
+    "ALTER TABLE bank_messages ADD COLUMN party TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE bank_messages ADD COLUMN reference TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE bank_messages ADD COLUMN source TEXT NOT NULL DEFAULT ''",
+    'ALTER TABLE bank_messages ADD COLUMN created_at TEXT',
+    'ALTER TABLE bank_messages ADD COLUMN transaction_id INTEGER REFERENCES transactions(id) ON DELETE SET NULL',
+    'CREATE INDEX idx_bank_messages_transaction ON bank_messages(transaction_id)',
+    'CREATE INDEX idx_bank_messages_status ON bank_messages(status, received_at)',
+    'CREATE INDEX idx_transactions_source ON transactions(source, date)',
+    // Deleting a payment also deletes what its messages said.
+    """CREATE TRIGGER forget_messages BEFORE DELETE ON transactions BEGIN
+      UPDATE bank_messages SET body = '', sender = '', party = '', reference = '' WHERE transaction_id = OLD.id;
+    END""",
+  ]) {
+    await db.execute(s);
+  }
 }
 
 /// Balances are now what was last stated, not worked out, and messages can add

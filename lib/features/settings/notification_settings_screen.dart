@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/widgets/common.dart';
 import '../../shared/providers/settings_provider.dart';
+import '../../shared/services/alarm_plan.dart';
 import '../../shared/services/notification_service.dart';
 import '../../shared/services/reminder_planner.dart';
 import '../../shared/services/reminder_scheduler.dart';
@@ -78,11 +79,19 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             ),
           if (_exact == false)
             NoticeCard(
-              context.t('Android may delay reminders to save battery. Allow "Alarms & reminders" so they arrive at the exact time.'),
+              context.t('Android may delay reminders to save battery. Allow "Alarms & reminders" so they arrive at the exact time and ring until you press Stop.'),
               icon: Icons.alarm_rounded,
               action: context.t('Allow'),
               onAction: n.requestExact,
             ),
+          NoticeCard(
+            context.t(
+              AlarmPlan.available
+                  ? 'Task, payment, birthday and medicine reminders ring until you press Stop. Stop also opens that reminder.'
+                  : 'Task, payment, birthday and medicine reminders ring for about half a minute. Tap one to open it.',
+            ),
+            icon: Icons.notifications_active_outlined,
+          ),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
@@ -103,10 +112,19 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
           ),
           OutlinedButton.icon(
             icon: const Icon(Icons.notifications_active_outlined),
-            label: Text(context.t('Send a test notification')),
+            label: Text(context.t('Test the reminder sound')),
             onPressed: _allowed != true
                 ? null
-                : () => n.showNow(PlannedReminder(id: 9, kind: ReminderKind.todo, title: context.t('MAVIQ'), body: context.t('Notifications are working.'), at: DateTime.now()), context.l10n),
+                : () => n.showNow(
+                    PlannedReminder(
+                      id: 9,
+                      kind: ReminderKind.todo,
+                      title: context.t('MAVIQ'),
+                      body: context.t(AlarmPlan.available ? 'Press Stop to end the sound.' : 'This is how a reminder sounds.'),
+                      at: DateTime.now(),
+                    ),
+                    context.l10n,
+                  ),
           ),
         ],
       ),

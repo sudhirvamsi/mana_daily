@@ -3,4 +3,10 @@
     <string name="bank_listener">MAVIQ: bank messages</string>
     <string name="share_label">Add to MAVIQ</string>
     <string name="share_nothing">No bank transaction found in this text</string>
+    <string name="alarm_stop">Stop</string>
+    <string name="alarm_taken">I took it</string>
+    <string name="alarm_many">%1$d reminders</string>
+    <string name="alarm_channel">Reminders that ring until stopped</string>
+    <string name="alarm_channel_simple">Reminders (simple sound)</string>
+    <string name="alarm_channel_missed">Missed reminders</string>
 </resources>

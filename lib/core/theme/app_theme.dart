@@ -59,9 +59,9 @@ ThemeData _build(World world) {
     outlineVariant: mix(0.15),
   );
   final radius = BorderRadius.circular(14);
-  final base = ThemeData(colorScheme: scheme, fontFamily: 'GoogleSansFlex', scaffoldBackgroundColor: scheme.surface);
+  final base = ThemeData(colorScheme: scheme, fontFamily: 'Lexend', scaffoldBackgroundColor: scheme.surface);
   final text = base.textTheme;
-  TextStyle? big(TextStyle? s) => s?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w700, letterSpacing: 0, fontVariations: const [FontVariation('wght', 700), FontVariation('ROND', 100)]);
+  TextStyle? big(TextStyle? s) => s?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w700, letterSpacing: 0);
   TextStyle? w(TextStyle? s, FontWeight weight, [double spacing = 0]) => s?.copyWith(fontWeight: weight, letterSpacing: spacing, color: scheme.onSurface);
   return base.copyWith(
     extensions: [style],
@@ -80,7 +80,7 @@ ThemeData _build(World world) {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: big(text.titleLarge)?.copyWith(fontFamily: 'GoogleSansFlex', fontSize: 24),
+      titleTextStyle: big(text.titleLarge)?.copyWith(fontFamily: 'Lexend', fontSize: 24),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -101,7 +101,7 @@ ThemeData _build(World world) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 54),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: 'Lexend', fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -117,7 +117,7 @@ ThemeData _build(World world) {
       backgroundColor: Colors.white,
       selectedColor: scheme.primary,
       labelStyle: TextStyle(
-        fontFamily: 'GoogleSansFlex',
+        fontFamily: 'Lexend',
         fontWeight: FontWeight.w600,
         color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
       ),
@@ -149,7 +149,7 @@ ThemeData _build(World world) {
       labelColor: scheme.onPrimary,
       unselectedLabelColor: scheme.onSurfaceVariant,
       splashBorderRadius: BorderRadius.circular(30),
-      labelStyle: const TextStyle(fontFamily: 'GoogleSansFlex', fontWeight: FontWeight.w700, fontSize: 15),
+      labelStyle: const TextStyle(fontFamily: 'Lexend', fontWeight: FontWeight.w700, fontSize: 15),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
   );

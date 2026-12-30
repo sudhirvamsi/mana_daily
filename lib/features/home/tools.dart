@@ -38,6 +38,8 @@ import '../savings/savings_provider.dart';
 import '../savings/savings_screen.dart';
 import '../shopping/shopping_provider.dart';
 import '../shopping/shopping_screen.dart';
+import '../tracker/tracked_payment.dart';
+import '../tracker/tracker_screen.dart';
 import '../todo/todo_provider.dart';
 import '../todo/todo_screen.dart';
 import '../walking/walking_provider.dart';
@@ -89,6 +91,7 @@ const _short = {
   'expenses': 'Expenses',
   'accounts': 'Banks',
   'messages': 'Bank SMS',
+  'tracker': 'Tracker',
   'payments': 'Due Dates',
   'budgets': 'Budget',
   'savings': 'Savings',
@@ -116,6 +119,7 @@ final List<AppTool> appTools = [
   AppTool('medicine', 'Medicine Reminders', ToolGroup.daily, (_) => const MedicineScreen(), keywords: 'tablet pill dose'),
   AppTool('expenses', 'Income & Expenses', ToolGroup.money, (_) => const ExpensesScreen(), keywords: 'money transaction spend cash upi'),
   AppTool('accounts', 'Bank Accounts', ToolGroup.money, (_) => const AccountsScreen(), keywords: 'balance savings account atm'),
+  AppTool('tracker', 'Payment Tracker', ToolGroup.money, (_) => const TrackerScreen(), keywords: 'phonepe google pay gpay paytm upi bhim automatic refund failed income expense'),
   AppTool('messages', 'Bank Messages', ToolGroup.money, (_) => const DetectionScreen(), keywords: 'sms automatic detect notification'),
   AppTool('payments', 'Due Dates & Payments', ToolGroup.money, (_) => const PaymentsScreen(), keywords: 'bill emi rent reminder upcoming overdue calendar'),
   AppTool('budgets', 'Monthly Budget', ToolGroup.money, (_) => const BudgetsScreen(), keywords: 'limit spending'),
@@ -172,6 +176,9 @@ String? toolStatus(BuildContext context, String id) {
     case 'messages':
       final p = context.watch<DetectionProvider>();
       return p.review.isNotEmpty ? context.t('{n} to review', {'n': p.review.length}) : context.t(p.status.working ? 'Detecting automatically' : 'Automatic detection is off');
+    case 'tracker':
+      final n = trackedIn(context.watch<TransactionProvider>().inMonth(now)).length;
+      return n == 0 ? null : context.t(n == 1 ? '1 payment this month' : '{n} payments this month', {'n': n});
     case 'payments':
       final p = context.watch<PaymentProvider>();
       final late = p.inState(now, {DueState.overdue}).length;
@@ -194,7 +201,9 @@ String? toolStatus(BuildContext context, String id) {
     case 'water':
       return '${context.watch<WaterProvider>().totalOn(now)} / ${context.watch<HealthProfileProvider>().profile.waterGoalMl} ml';
     case 'walking':
-      return context.t('{n} steps', {'n': context.watch<WalkingProvider>().stepsOn(now)});
+      final p = context.watch<WalkingProvider>(), steps = p.stepsOn(now);
+      if (steps == 0 && p.status == StepStatus.needsPermission) return context.t('Open to allow counting');
+      return context.t('{n} steps', {'n': steps});
     case 'weight':
       final w = context.watch<WeightProvider>().latest;
       return w == null ? null : '${trimNum(w.kg, 1)} kg';

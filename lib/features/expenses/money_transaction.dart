@@ -15,6 +15,7 @@ class MoneyTransaction extends Entity {
     this.accountId,
     this.detected = false,
     this.reference = '',
+    this.sourceApp = '',
     required this.createdAt,
   });
 
@@ -41,6 +42,7 @@ class MoneyTransaction extends Entity {
     'Interest': Icons.savings_rounded,
     'Gift': Icons.card_giftcard_rounded,
     'Transfers': Icons.swap_horiz_rounded,
+    'Refund': Icons.replay_rounded,
     'Other income': Icons.add_card_rounded,
   };
   static const methods = ['Cash', 'UPI', 'Card', 'Bank transfer', 'Other'];
@@ -64,6 +66,11 @@ class MoneyTransaction extends Entity {
   /// The bank's own number for the payment, if known.
   final String reference;
 
+  /// Where it was read from: a payment app's package name, 'sms', 'email' or
+  /// 'shared'. Empty if typed in.
+  final String sourceApp;
+  bool get isRefund => isIncome && category == 'Refund';
+
   factory MoneyTransaction.fromMap(Map<String, Object?> m) => MoneyTransaction(
     id: m['id'] as int,
     isIncome: m['type'] == 'income',
@@ -75,6 +82,7 @@ class MoneyTransaction extends Entity {
     accountId: m['account_id'] as int?,
     detected: m['source'] == 'message',
     reference: m['reference']! as String,
+    sourceApp: m['source_app']! as String,
     createdAt: DateTime.parse(m['created_at']! as String),
   );
 
@@ -90,6 +98,7 @@ class MoneyTransaction extends Entity {
     'account_id': accountId,
     'source': detected ? 'message' : 'manual',
     'reference': reference,
+    'source_app': sourceApp,
     'created_at': createdAt.toIso8601String(),
   };
 }

@@ -2,7 +2,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import 'bank_names.dart';
 
-enum MessageKind { credit, debit, balance, emiDue }
+enum MessageKind { credit, debit, balance, emiDue, failed }
 
 /// What one bank message says. Anything it does not say stays null: nothing is
 /// guessed, and the amount moved is never taken for the balance.
@@ -21,6 +21,7 @@ class ParsedMessage {
     this.method = 'Other',
     this.dueDate,
     this.lender,
+    this.isRefund = false,
     required this.clear,
   });
   final MessageKind kind;
@@ -38,6 +39,9 @@ class ParsedMessage {
   final DateTime? dueDate;
   final String reference, party, category, method;
 
+  /// Money that came back: a refund or a reversed payment. Its kind is credit.
+  final bool isRefund;
+
   /// Every important part was found and nothing contradicts it.
   final bool clear;
   bool get isIncome => kind == MessageKind.credit;
@@ -50,10 +54,44 @@ const _number = r'(-?\d[\d,]*(?:\.\d{1,2})?)';
 const _months = r'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
 
 final _otp = _re(r'\botp\b\W{0,3}(?:(?:is|no|code)\W{1,3})?\d{4,8}\b|\b(?:otp|code|password|pin)\b.{0,80}\bis\W{0,3}\d{4,8}\b|\b\d{4,8}\b\s+(?:is|as)\b.{0,40}\b(?:otp|password|code|pin)\b');
-final _failed = _re(r'\b(?:failed|declined|unsuccessful|could not be|not been|was not|has requested|is requesting|request(?:ed)? money|collect request|insufficient)\b');
+final _request = _re(r'\b(?:has requested|is requesting|request(?:ed)? money|collect request|requested\s+(?:you|payment|to pay|rs\b|inr\b))|\brequested\s+₹');
+final _failed = _re(r'\b(?:failed|declined|unsuccessful|not successful|could not be (?:completed|processed)|insufficient)\b');
+final _undone = _re(r'\b(?:could not be|not been|was not(?!\s+(?:you|u|done|made|by|initiated|authori[sz]ed)\b))\b');
+final _payment = _re(r'\b(?:payment|transaction|txn|transfer|upi|debit|credit|paid|sent|sending|recharge|mandate|autopay)\b');
+
+/// Only what has come back. "Will be refunded", "refund initiated" or "refunded
+/// within 5 days" is still a promise.
+final _refund = _re(
+  r'\brefunded\b(?!\s+(?:with)?in\b)|\breversed\b(?!\s+(?:with)?in\b)|\brefund\b[^.\n]{0,80}\b(?:credited|received|successful|completed)\b|'
+  r'\b(?:credited|received)\b[\s\S]{0,80}\b(?:refund|reversal)\b|\breversal\b[^.\n]{0,60}\bcredited\b|\brefund\s+(?:from|received)\b',
+);
+
+// How payment apps put it. A bill receipt in an SMS is money the user paid, but
+// "Payment of ₹500 received from RAVI" in PhonePe is money that came in.
+final _ownReceipt = _re(r'\byour payment\b.{0,80}\breceived\b|\breceived your payment\b|\breceived\b.{0,80}\b(?:towards|from you)\b');
+final _appPaid = _re(r'\bpayment\b[^\n]{0,80}\b(?:successful|completed)\b');
+final _advert = _re(r'\b(?:scratch card|coupons?|vouchers?|win|won|offers?|worth|rewards?|cashback)\b');
+
+/// Words of a chat between two people rather than of an alert.
+final _chatty = _re(r"\b(?:i|i'll|i've|me|my|pls|please send|yesterday|tomorrow|ok|bro)\b|\?");
 final _promo = _re(r'\b(?:pre-?approved|apply now|click here to apply|eligible for|get up ?to|cashback up ?to|limited period|t&c apply)\b');
-final _future = _re(r'\b(?:will|shall|would|to|may)\s+be\s+(?:auto[- ]?)?(?:debited|credited|deducted|charged|paid|transferred)\b');
-final _creditWord = _re(r'\b(?:credited|deposited|received|refunded)\b|\bcredit\s+(?:of\s+)?(?:rs\b|inr\b|₹)');
+final _future = _re(r'\b(?:will|shall|would|to|may)\s+be\s+(?:auto[- ]?)?(?:debited|credited|deducted|charged|paid|transferred|refunded|reversed|received)\b');
+final _creditWord = _re(
+  r'\b(?:credited|deposited|received|refunded)\b|\bcredit\s+(?:of\s+)?(?:rs\b|inr\b|₹)|'
+  // "RAVI paid you ₹500", "RAVI has sent ₹500 to your bank account", as UPI apps say it.
+  r'\bsent\s+to\s+(?:you\b|your\s+(?:bank\s+)?(?:account|a/?c)\b)|(?<!\byou\s)(?<!\byou have\s)\b(?:paid|sent)\s+(?:you\b|'
+  '$_money$_number'
+  r'\s+to\s+(?:you\b|your\s+(?:bank\s+)?(?:account|a/?c)\b))',
+);
+/// The same for a payment app's own alert, which also names the bank: "has sent
+/// ₹500 to your State Bank of India account". Money moved to a loan, a card or a
+/// deposit is the user's own payment.
+final _appCreditWord = _re(
+  '${_creditWord.pattern}|'
+  r'(?<!\byou\s)(?<!\byou have\s)\b(?:paid|sent|transferred|added)\s+(?:you\b|'
+  '$_money$_number'
+  r'\s+(?:to|in|into)\s+(?:you\b|your\s+(?:(?!loan\b|card\b|credit\b|rd\b|fd\b|ppf\b|deposit\b|wallet\b)[a-z&.]+\s+){0,6}(?:account|a/?c)\b))',
+);
 final _debitWord = _re(r'\b(?:debited|withdrawn|spent|sent|paid|deducted|transferred|purchase)\b|\bdebit\s+(?:of\s+)?(?:rs\b|inr\b|₹)|\d\s*dr\b|\bmoney transfer\b');
 final _billReceipt = _re(r'\bpayment\b.{0,80}\breceived\b|\breceived\b.{0,20}\bpayment\b|\breceived\b.{0,80}\btowards\b');
 final _amountRe = _re('$_money$_number');
@@ -67,7 +105,8 @@ final _balanceRe = _re(
 );
 final _bareBalance = _re(r'\b(?:avl|avail(?:able)?|clear|clr)\.?\s*bal(?:ance)?\b\s*(?:is|:|-)?\s*(-?\d[\d,]*\.\d{2})\b');
 final _limitRe = _re(
-  r'\b(?:lmt|limit)\b[^\d₹]{0,30}(?:'
+  // Bank of Baroda gives an "Avlbl Amt" next to the balance.
+  r'\b(?:lmt|limit|av(?:ai)?l(?:bl|able)?\.?\s*am(?:oun)?t)\b[^\d₹]{0,30}(?:'
   '$_money'
   r')?'
   '$_number',
@@ -79,10 +118,12 @@ final _emi = _re(r'\bemi\b|\binstal+ments?\b');
 final _due = _re(r'\b(?:due|upcoming|payable|scheduled|will be|shall be|pay by)\b');
 
 /// Reads one message, or returns null when it is not a finished transaction, a
-/// balance or an EMI notice. One-time passwords are always refused.
-ParsedMessage? parseBankMessage(String text, {String sender = '', required DateTime received}) {
-  if (isOtp(text) || _promo.hasMatch(text)) return null;
-  final failed = _failed.hasMatch(text);
+/// balance, a failed payment or an EMI notice. One-time passwords are always
+/// refused. [fromApp]: the words of a payment app's own notification.
+ParsedMessage? parseBankMessage(String text, {String sender = '', required DateTime received, bool fromApp = false}) {
+  if (fromApp) text = text.replaceAll(_pictures, '');
+  if (isOtp(text) || _promo.hasMatch(text) || _request.hasMatch(text)) return null;
+  final failed = _failed.hasMatch(text) || _undone.hasMatch(text);
 
   // Amounts that are a balance or a card limit must never be read as the payment.
   final other = <Match>[..._balanceRe.allMatches(text), ..._bareBalance.allMatches(text), ..._limitRe.allMatches(text)];
@@ -106,8 +147,25 @@ ParsedMessage? parseBankMessage(String text, {String sender = '', required DateT
   final date = _dates(text, received).where((d) => !d.isAfter(addDays(received, 1)) && daysBetween(d, received) <= 60).firstOrNull ?? dateOnly(received);
 
   final done = text.replaceAll(_future, ' ');
-  final credit = _creditWord.firstMatch(done), debit = _debitWord.firstMatch(done);
-  if (credit == null && debit == null) {
+  final isRefund = _refund.hasMatch(done);
+  final creditWord = fromApp ? _appCreditWord : _creditWord;
+  final credit = creditWord.firstMatch(done);
+  final debit = _debitWord.firstMatch(done) ?? (fromApp && credit == null ? _appPaid.firstMatch(done) : null);
+  ParsedMessage? notDone() => !_failed.hasMatch(text) || !_payment.hasMatch(text) || amounts.isEmpty
+      ? null
+      : ParsedMessage(
+          kind: MessageKind.failed,
+          amount: amounts.first,
+          bank: bank,
+          digits: digits,
+          isCard: isCard,
+          date: date,
+          reference: _reference(text),
+          party: _party(text, isCredit: false),
+          method: _method(text, isCard, fromApp),
+          clear: amounts.toSet().length == 1,
+        );
+  if (credit == null && debit == null && !isRefund) {
     if (_emi.hasMatch(text) && _due.hasMatch(text) && amounts.isNotEmpty) {
       final due = _dates(text, received).where((d) => daysBetween(received, d) >= -31 && daysBetween(received, d) <= 62).firstOrNull;
       final lender = findLender(sender) ?? findLender(text);
@@ -123,17 +181,29 @@ ParsedMessage? parseBankMessage(String text, {String sender = '', required DateT
         clear: due != null && lender != null && !failed && amounts.toSet().length == 1,
       );
     }
+    if (_failed.hasMatch(text)) return notDone();
     if (balance == null || isCard || failed || _future.hasMatch(text)) return null;
     return ParsedMessage(kind: MessageKind.balance, bank: bank, digits: digits, date: date, balance: balance, clear: bank != null && digits != null);
   }
-  if (failed || amounts.isEmpty) return null;
+  if (failed && !isRefund) return notDone();
+  if (amounts.isEmpty) return null;
 
   // "A/c X debited; RAVI credited" is about X, so the first word counts.
-  final isCredit = credit != null && (debit == null || credit.start < debit.start);
-  if (isCredit && credit[0]!.toLowerCase() == 'received' && _billReceipt.hasMatch(done)) return null; // A shop or lender thanking for a payment.
-  if (isCredit && isCard) return null; // A card bill being paid is not income.
-  final party = _party(text, isCredit: isCredit);
+  final isCredit = isRefund || credit != null && (debit == null || credit.start <= debit.start);
+  // A shop or lender thanking for a payment.
+  if (isCredit && !isRefund && credit![0]!.toLowerCase() == 'received' && (fromApp ? _ownReceipt : _billReceipt).hasMatch(done)) return null;
+  if (isCredit && isCard && !isRefund) return null; // A card bill being paid is not income.
+  var party = _party(text, isCredit: isCredit);
+  // Names the patterns do not know, such as "M/s SRI TRADERS" or one in Telugu, stand in the title.
+  final titled = fromApp && isCredit && party.isEmpty;
+  if (titled) party = _titleName(text);
+  // "SWIGGY / ₹500 received" may be the shop thanking for the user's own payment.
+  final toUser = !titled || credit != null && credit[0]!.toLowerCase() != 'received' || _toUser.hasMatch(done);
   final both = credit != null && debit != null && !_re(r'debited[\s\S]*(?:;|\band\b)[\s\S]*\bcredited|\bdebited\b[\s\S]*\bcredited to\b').hasMatch(done);
+  final advert = fromApp && _advert.hasMatch(done);
+  if (advert && party.isEmpty && !_re(r'\bcredited\b').hasMatch(done)) return null;
+  // An app's alert names no account, but it has one amount, one person and one direction.
+  final appClear = fromApp && party.isNotEmpty && toUser && !advert && !_chatty.hasMatch(text) && (isRefund || !isCredit || !_debitWord.hasMatch(done.replaceAll(creditWord, ' ')));
   return ParsedMessage(
     kind: isCredit ? MessageKind.credit : MessageKind.debit,
     amount: amounts.first,
@@ -144,11 +214,15 @@ ParsedMessage? parseBankMessage(String text, {String sender = '', required DateT
     balance: balance,
     reference: _reference(text),
     party: party,
-    category: isCredit ? _incomeCategory(text) : _expenseCategory('$party $text'),
-    method: _method(text, isCard),
-    clear: bank != null && (digits != null || isCard) && !both && amounts.toSet().length == 1,
+    category: isRefund ? refundCategory : isCredit ? _incomeCategory(text) : _expenseCategory('$party $text'),
+    method: _method(text, isCard, fromApp),
+    isRefund: isRefund,
+    clear: !failed && amounts.toSet().length == 1 && (appClear || bank != null && (digits != null || isCard) && (isRefund || !both)),
   );
 }
+
+/// Refunds are money in, kept apart from income by this category.
+const refundCategory = 'Refund';
 
 bool isOtp(String text) => _otp.hasMatch(text);
 
@@ -197,31 +271,52 @@ String _reference(String text) {
 }
 
 final _slashParty = _re(r'\bUPI/P2[AM]/\d+/([^/\n]{2,40})');
+final _payer = _re(r'(?:^|\n)\s*([a-z][a-z .]{1,39}?)\s+(?:has\s+)?(?:paid|sent)\b');
+// "Payment received" over "RAVI KUMAR ₹500", and "RAVI KUMAR" over "has sent ₹500".
+final _nameLine = _re(r'\n\s*([a-z][a-z .]{1,39}?)\s*[-:]?\s*(?:rs\.?|inr|₹)\s*\d|^([a-z][a-z .]{1,39}?)\s*\n\s*(?:has\s+)?(?:paid|sent)\b');
 final _semicolonParty = _re(r';\s*([^;\n]{2,40}?)\s+credited\b');
 final _toParty = _re(
   r'\b(?:to|at|towards)\s+([a-z0-9][a-z0-9@&'
   "'"
-  r'_\- .]{1,39}?)(?=\s+(?:on|ref|refno|upi|via|avl|is|dated|not|using|from)\b|\.\s|\.$|[,;(\n]|$)',
+  r'_\- .]{1,39}?)(?=\s+(?:on|ref|refno|upi|via|avl|is|has|was|failed|declined|could|successful|unsuccessful|completed|dated|not|using|from)\b|\.\s|\.$|[,;(\n]|$)',
 );
 final _fromParty = _re(
   r'\b(?:from|by)\s+([a-z][a-z0-9@&'
   "'"
-  r'_\- .]{1,39}?)(?=\s+(?:on|ref|refno|upi|via|avl|is|dated|not|using|to)\b|\.\s|\.$|[,;(\n]|$)',
+  r'_\- .]{1,39}?)(?=\s+(?:on|ref|refno|upi|via|avl|is|has|was|failed|declined|could|successful|unsuccessful|completed|dated|not|using|to)\b|\.\s|\.$|[,;(\n]|$)',
 );
 
+/// Emoji in an alert would hide where a name ends.
+final _pictures = RegExp(r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]', unicode: true);
+final _toUser = _re(r'\byou(?: have|\x27ve)? received\b|\breceived\b[^\n]{0,40}\b(?:in|into|to) your\b');
+final _maskedPayer = _re(r'\bfrom\s+(\+?[\dx*•]{4,16})(?=\s|[.,!]|$)');
+final _notName = _re(
+  r'₹|\b(?:rs|inr|payments?|money|amount|received|credited|sent|paid|transfer(?:red)?|transaction|successful|update|alert|upi|bank|account|you|your|phonepe|google pay|gpay|paytm|bhim|cred|mobikwik|freecharge|navi|amazon pay|super\.money)\b',
+);
+
+/// Who sent the money, when only the title or a hidden number says it.
+String _titleName(String text) {
+  final masked = _maskedPayer.firstMatch(text)?[1];
+  if (masked != null) return masked;
+  final lines = text.trim().split('\n');
+  final title = lines.first.trim();
+  return lines.length < 2 || title.isEmpty || title.length > 40 || _notName.hasMatch(title) ? '' : title;
+}
+
 String _party(String text, {required bool isCredit}) {
-  for (final re in isCredit ? [_fromParty] : [_slashParty, _semicolonParty, _toParty]) {
+  for (final re in isCredit ? [_fromParty, _payer, _nameLine] : [_slashParty, _semicolonParty, _toParty]) {
     for (final m in re.allMatches(text)) {
-      final s = m[1]!.trim();
-      if (!_re(r'^\d+(?:\s|$)|^(?:your|you|a/?c\b|acct|account|card|block|know|report|rs\b|inr\b|call|sms)|\ba/?c\b').hasMatch(s)) return s;
+      final s = (m[1] ?? (m.groupCount > 1 ? m[2] : null) ?? '').trim();
+      if (s.isEmpty) continue;
+      if (!_re(r'^\d+(?:\s|$)|^(?:your|you|a/?c\b|acct|account|card|block|know|report|has|insufficient|payment|money|amount|received|sent|paid|transferred|added|credited|refund|rs\b|inr\b|call|sms)|\ba/?c\b').hasMatch(s)) return s;
     }
   }
   return '';
 }
 
-String _method(String text, bool isCard) {
+String _method(String text, bool isCard, bool fromApp) {
   if (isCard || _re(r'\batm\b').hasMatch(text)) return 'Card';
-  if (_re(r'\bupi\b|\bvpa\b|@[a-z]').hasMatch(text)) return 'UPI';
+  if (fromApp || _re(r'\bupi\b|\bvpa\b|@[a-z]').hasMatch(text)) return 'UPI';
   return 'Bank transfer';
 }
 

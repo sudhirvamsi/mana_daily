@@ -9,6 +9,8 @@ import '../../features/health/health_profile_repository.dart';
 import '../../features/medicine/medicine_repository.dart';
 import '../../features/payments/payment_repository.dart';
 import '../../features/todo/todo_repository.dart';
+import '../../features/water/water_repository.dart';
+import '../../core/utils/dates.dart';
 import '../providers/settings_provider.dart';
 import 'notification_service.dart';
 import 'reminder_planner.dart';
@@ -45,8 +47,9 @@ class ReminderScheduler {
   Future<void> _run() async {
     final l10n = const L10n();
     final medicines = MedicineRepository(_database);
+    final now = DateTime.now();
     final plan = planReminders(
-      now: DateTime.now(),
+      now: now,
       l10n: l10n,
       enabled: (k) => SettingsProvider.notifyOn(_prefs, k),
       tasks: await TodoRepository(_database).all(where: 'is_done = 0 AND remind = 1'),
@@ -56,6 +59,8 @@ class ReminderScheduler {
       payments: await PaymentRepository(_database).all(where: 'is_paid = 0 AND remind = 1'),
       formatAmount: Currency.of(_prefs.getString('currency') ?? 'INR').minor,
       profile: await HealthProfileRepository(_database).get(),
+      userName: _prefs.getString('user_name') ?? '',
+      waterLogs: await WaterRepository(_database).all(where: 'logged_at >= ?', args: [atMinute(now, 0).toIso8601String()]),
     );
     await _sink.replaceAll(plan, l10n);
   }

@@ -165,6 +165,21 @@ class MedicineScreen extends StatelessWidget {
 
 class _Today extends StatelessWidget {
   const _Today();
+
+  /// A second tap on the same mark asks first: without its mark, the dose would
+  /// be asked about again.
+  Future<void> _mark(BuildContext context, Dose d, DoseStatus status) async {
+    final p = context.read<MedicineProvider>();
+    if (d.log?.status != status) return p.mark(d, status);
+    final undo = await confirm(
+      context,
+      title: context.t(status == DoseStatus.taken ? 'Already marked as taken' : 'Already marked as skipped'),
+      message: context.t('Remove the mark? You will then be reminded of this dose again.'),
+      action: context.t('Remove mark'),
+    );
+    if (undo) await p.mark(d, null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.watch<MedicineProvider>();
@@ -197,6 +212,11 @@ class _Today extends StatelessWidget {
                   ],
                 ),
                 Text(d.medicine.dosage, style: Theme.of(context).textTheme.bodyMedium),
+                if (d.log == null && d.at.isBefore(DateTime.now()))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(context.t('Did you take it? Please mark it below.'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error)),
+                  ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -205,13 +225,13 @@ class _Today extends StatelessWidget {
                       avatar: const Icon(Icons.check_rounded, size: 18),
                       label: Text(context.t('Taken')),
                       selected: d.log?.status == DoseStatus.taken,
-                      onSelected: (v) => p.mark(d, v ? DoseStatus.taken : null),
+                      onSelected: (_) => _mark(context, d, DoseStatus.taken),
                     ),
                     ChoiceChip(
                       avatar: const Icon(Icons.close_rounded, size: 18),
                       label: Text(context.t('Skipped')),
                       selected: d.log?.status == DoseStatus.skipped,
-                      onSelected: (v) => p.mark(d, v ? DoseStatus.skipped : null),
+                      onSelected: (_) => _mark(context, d, DoseStatus.skipped),
                     ),
                   ],
                 ),

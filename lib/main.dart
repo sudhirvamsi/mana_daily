@@ -7,26 +7,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/database/app_database.dart';
 import 'core/widgets/live_blur.dart';
+import 'core/widgets/system_glass.dart';
 import 'shared/services/app_services.dart';
+import 'shared/services/app_update.dart';
 import 'shared/services/background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Google Sans Flex'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(['Lexend'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   await initializeDateFormatting();
   final prefs = await SharedPreferences.getInstance();
   LiveBlur.instance.start(prefs);
+  SystemGlass.instance.start();
   final services = AppServices(database: AppDatabase(), prefs: prefs);
   runApp(MaviqApp(services: services));
 
   // The app is usable without any of the following, so nothing here blocks it.
   await services.loadAll();
   services.detection.start();
+  String? launched;
   try {
-    await services.notifications.init(onOpen: (id) => openToolFromNotification(services, id));
-    final launched = await services.notifications.launchTool();
+    await services.notifications.init(onOpen: (id) => openToolFromNotification(services, id), onDone: services.reminderDone);
+    launched = await services.notifications.launchTool();
     if (launched != null) openToolFromNotification(services, launched);
     await services.scheduler.refresh();
   } catch (e, s) {
@@ -38,4 +42,6 @@ Future<void> main() async {
   } catch (e, s) {
     debugPrint('Background work unavailable: $e\n$s');
   }
+  // Not in the way of a reminder that was just answered.
+  if (launched == null) await offerUpdate();
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:maviq/core/database/app_database.dart';
 import 'package:maviq/core/l10n/l10n.dart';
+import 'package:maviq/features/accounts/card_vault.dart';
 import 'package:maviq/features/detection/inbox.dart';
 import 'package:maviq/shared/services/app_lock.dart';
 import 'package:maviq/shared/services/app_services.dart';
@@ -21,6 +22,10 @@ class FakeSink implements ReminderSink {
   Future<void> replaceAll(List<PlannedReminder> reminders, L10n l10n) async => scheduled = reminders;
   @override
   Future<void> showNow(PlannedReminder reminder, L10n l10n) async => shown.add(reminder);
+
+  bool Function(int id)? answered;
+  @override
+  Future<void> dismiss(bool Function(int id) answered) async => this.answered = answered;
 }
 
 class FakeSteps implements StepSource {
@@ -77,12 +82,24 @@ class FakeNotifications extends NotificationService {
   Future<bool> exactAllowed() async => true;
 }
 
+class FakeSecrets implements SecretStore {
+  final values = <String, String>{};
+  @override
+  Future<Map<String, String>> readAll() async => {...values};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
 class FakeDevice extends DeviceAuth {
-  bool biometrics = false, answer = false;
+  bool biometrics = false, answer = false, screenLock = true;
   @override
   Future<bool> hasBiometrics() async => biometrics;
   @override
-  Future<bool> hasScreenLock() async => true;
+  Future<bool> hasScreenLock() async => screenLock;
   @override
   Future<bool> check(L10n l10n, {required String reason, required bool biometricOnly}) async => answer;
 }
@@ -98,8 +115,8 @@ class FakeInbox extends BankInbox {
   @override
   Future<InboxStatus> status() async => now;
   @override
-  Future<void> configure({required bool on, required bool apps, required bool email}) async =>
-      now = InboxStatus(allowed: now.allowed, on: on, apps: apps, email: email, connected: now.connected, smsApp: now.smsApp, seen: now.seen, found: now.found, hidden: now.hidden);
+  Future<void> configure({required bool on, required bool apps, required bool email, Set<String> offApps = const {}}) async =>
+      now = InboxStatus(allowed: now.allowed, on: on, apps: apps, email: email, connected: now.connected, smsApp: now.smsApp, seen: now.seen, found: now.found, hidden: now.hidden, offApps: offApps);
   @override
   Future<void> openAccessSettings() async => opened++;
   @override
@@ -107,7 +124,9 @@ class FakeInbox extends BankInbox {
 }
 
 class TestEnv {
-  TestEnv(this.dir, this.services, this.sink, this.inbox);
+  TestEnv(this.dir, this.services, this.sink, this.inbox, this.secrets, this.device);
+  final FakeSecrets secrets;
+  final FakeDevice device;
   final FakeInbox inbox;
   final Directory dir;
   final AppServices services;
@@ -129,14 +148,16 @@ class TestEnv {
 
 /// A real SQLite file in a temp folder. [noIsolate] is needed in widget tests,
 /// whose fake clock never delivers messages from another isolate.
-Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 'messages_asked': true}, bool noIsolate = false, FakeSteps? steps, FakePlaces? places}) async {
+Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 'messages_asked': true, 'apps_asked': true}, bool noIsolate = false, FakeSteps? steps, FakePlaces? places}) async {
   sqfliteFfiInit();
   SharedPreferences.setMockInitialValues(prefs);
   final dir = Directory.systemTemp.createTempSync('mana_test');
   final sink = FakeSink();
+  final secrets = FakeSecrets(), device = FakeDevice();
   final inbox = FakeInbox(Directory('${dir.path}/inbox')..createSync());
   final services = AppServices(
     inbox: inbox,
+    secrets: secrets,
     database: AppDatabase(path: '${dir.path}/test.db', factory: noIsolate ? databaseFactoryFfiNoIsolate : databaseFactoryFfi),
     prefs: await SharedPreferences.getInstance(),
     notifications: FakeNotifications(),
@@ -144,8 +165,8 @@ Future<TestEnv> createEnv({Map<String, Object> prefs = const {'welcomed': true, 
     stepSource: steps ?? FakeSteps(),
     placeSource: places ?? FakePlaces(),
     documentsDir: () async => dir,
-    lock: AppLock(await SharedPreferences.getInstance(), device: FakeDevice(), inline: true),
+    lock: AppLock(await SharedPreferences.getInstance(), device: device, inline: true),
   );
   await services.loadAll();
-  return TestEnv(dir, services, sink, inbox);
+  return TestEnv(dir, services, sink, inbox, secrets, device);
 }

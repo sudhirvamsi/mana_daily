@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,7 +56,6 @@ enum AppLockState {
 class AppLock extends ChangeNotifier {
   AppLock(this._prefs, {DeviceAuth? device, DateTime Function()? now, this.inline = false}) : device = device ?? DeviceAuth(), _now = now ?? DateTime.now {
     if (enabled) _state = AppLockState.locked;
-    _protectWindow();
   }
 
   final SharedPreferences _prefs;
@@ -67,7 +65,7 @@ class AppLock extends ChangeNotifier {
   /// Hashes on the calling thread, for widget tests.
   final bool inline;
 
-  static const _iterations = 60000, _channel = MethodChannel('maviq/window');
+  static const _iterations = 60000;
   static const freeTries = 5;
 
   /// Minutes in the background before the PIN is asked for again.
@@ -106,7 +104,6 @@ class AppLock extends ChangeNotifier {
     await _prefs.setInt('lock_length', pin.length);
     await _prefs.setString('lock_hash', hash);
     await _clearFailures();
-    _protectWindow();
     notifyListeners();
   }
 
@@ -115,7 +112,6 @@ class AppLock extends ChangeNotifier {
       await _prefs.remove(k);
     }
     _state = AppLockState.open;
-    _protectWindow();
     notifyListeners();
   }
 
@@ -178,9 +174,6 @@ class AppLock extends ChangeNotifier {
     await _prefs.remove('lock_failures');
     await _prefs.remove('lock_until');
   }
-
-  /// Hides the app in Recents and blocks screenshots while the lock is on.
-  void _protectWindow() => _channel.invokeMethod<void>('secure', enabled).catchError((_) {});
 
   Future<String> _hash(String pin, String salt) async => inline ? _pbkdf2((pin, salt, 1)) : compute(_pbkdf2, (pin, salt, _iterations));
 

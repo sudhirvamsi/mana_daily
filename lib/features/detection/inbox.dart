@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'detection_repository.dart';
 
 class InboxStatus {
-  const InboxStatus({this.allowed = false, this.on = false, this.apps = false, this.email = false, this.connected = true, this.smsApp = '', this.seen, this.found, this.hidden});
+  const InboxStatus({this.allowed = false, this.on = false, this.apps = false, this.email = false, this.connected = true, this.smsApp = '', this.seen, this.found, this.hidden, this.lost, this.offApps = const {}});
 
   /// Android has the listener running right now.
   final bool connected;
@@ -18,6 +18,12 @@ class InboxStatus {
   /// When an SMS notification was last seen, a bank message last found, and a
   /// text last hidden by Android.
   final DateTime? seen, found, hidden;
+
+  /// When a message last had to be dropped because too many were waiting.
+  final DateTime? lost;
+
+  /// Package names of payment apps that are not to be read.
+  final Set<String> offApps;
 
   /// Granted by the user in Android's own settings.
   final bool allowed;
@@ -31,6 +37,9 @@ class InboxStatus {
 /// The Android side. BankNotificationListener.kt leaves each financial message
 /// as one small file in the app's private storage; it is deleted once read.
 class BankInbox {
+  /// iOS does not let an app read the notifications of others.
+  static bool get available => defaultTargetPlatform == TargetPlatform.android;
+
   static const _channel = MethodChannel('maviq/bank_inbox');
 
   void onArrival(VoidCallback run) => _channel.setMethodCallHandler((call) async {
@@ -53,10 +62,13 @@ class BankInbox {
       seen: time('seen'),
       found: time('found'),
       hidden: time('hidden'),
+      lost: time('lost'),
+      offApps: {...?(m['offApps'] as List?)?.cast<String>()},
     );
   }
 
-  Future<void> configure({required bool on, required bool apps, required bool email}) => _channel.invokeMethod('configure', {'on': on, 'apps': apps, 'email': email});
+  Future<void> configure({required bool on, required bool apps, required bool email, Set<String> offApps = const {}}) =>
+      _channel.invokeMethod('configure', {'on': on, 'apps': apps, 'email': email, 'offApps': [...offApps]});
   Future<void> openAccessSettings() => _channel.invokeMethod('openAccessSettings');
 
   Future<Directory> folder() async => Directory(p.join((await getApplicationSupportDirectory()).path, 'bank_inbox'));
@@ -81,6 +93,8 @@ class BankInbox {
             sender: m['sender']! as String,
             time: DateTime.fromMillisecondsSinceEpoch(m['time']! as int),
             origin: MessageOrigin.values.byName(m['origin']! as String),
+            app: m['app'] as String? ?? '',
+            chat: m['chat'] == true,
           );
         } on PathNotFoundException {
           continue; // The background task took it first.

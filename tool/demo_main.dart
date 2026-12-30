@@ -8,6 +8,7 @@ import 'package:maviq/core/utils/dates.dart';
 import 'package:maviq/features/accounts/bank_account.dart';
 import 'package:maviq/features/birthdays/birthday.dart';
 import 'package:maviq/features/budgets/budget.dart';
+import 'package:maviq/features/detection/detection_repository.dart';
 import 'package:maviq/features/expenses/money_transaction.dart';
 import 'package:maviq/features/health_notes/health_note.dart';
 import 'package:maviq/features/loans/loan.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
   } else {
     await fillSamples(s);
     await fillWalks(s);
+    await fillPayments(s);
     await prefs.setBool('welcomed', true);
     debugPrint('Sample data ready');
   }
@@ -90,6 +92,27 @@ Future<void> addSampleRoutes(AppServices s) async {
         await repository.addPoint(w.startedAt, 0, Spot(lat, lng));
       }
     }
+  }
+}
+
+/// Payments as PhonePe, other apps and a bank report them, read by the app's own
+/// code: money in, money out, a refund, a failed one and one to review.
+Future<void> fillPayments(AppServices s) async {
+  final repository = DetectionRepository(s.database), now = DateTime.now();
+  const phonePe = 'com.phonepe.app';
+  for (final (hoursAgo, app, text) in const [
+    (1, phonePe, 'RAVI KUMAR\nhas sent ₹500 to your bank account'),
+    (2, phonePe, 'SITA DEVI\nhas sent ₹1,200 to your State Bank of India account'),
+    (3, phonePe, 'M/s SRI TRADERS\nhas sent ₹2,750 to your bank account'),
+    (4, phonePe, '₹80 received from ANIL 🎉'),
+    (5, phonePe, 'Paid ₹240 to FRESH MART'),
+    (6, 'com.google.android.apps.nbu.paisa.user', 'Google Pay\nKIRAN paid you ₹350.00'),
+    (7, 'net.one97.paytm', 'Paid ₹120 to TEA STALL'),
+    (8, phonePe, 'Refund of ₹199 from AMAZON has been credited'),
+    (9, phonePe, 'Payment failed\nPayment of ₹900 to GITA failed'),
+    (10, phonePe, 'SWIGGY\n₹300 received'),
+  ]) {
+    await repository.process(IncomingMessage(text: text, time: now.subtract(Duration(hours: hoursAgo)), origin: MessageOrigin.app, app: app));
   }
 }
 

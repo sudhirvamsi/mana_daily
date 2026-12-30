@@ -6,6 +6,7 @@ import '../../core/utils/dates.dart';
 import '../../core/widgets/common.dart';
 import '../../shared/providers/settings_provider.dart';
 import '../accounts/accounts_screen.dart';
+import '../accounts/bank_card.dart';
 import '../detection/detection_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../expenses/money_transaction.dart';
@@ -28,9 +29,9 @@ class MoneyPage extends StatelessWidget {
       subtitle: 'Know where your money goes',
       children: [
         const _BankHero(),
-        MessageAccessCard(onOpen: (c) => open(c, 'messages')),
+        const MessageAccessCard(),
         ReviewBanner(onOpen: (c) => open(c, 'messages')),
-        BanksCard(onOpen: (c) => open(c, 'accounts')),
+        BankCardStrip(onOpen: (c) => open(c, 'accounts')),
         const _UpcomingEmis(),
         const _Recent(),
         const _Spending(),

@@ -9,6 +9,7 @@ import 'core/theme/worlds.dart';
 import 'core/widgets/glass.dart';
 import 'core/widgets/adaptive.dart';
 import 'core/widgets/app_icon.dart';
+import 'core/widgets/liquid_touch.dart';
 import 'features/daily_life/daily_life_page.dart';
 import 'features/detection/detection_screen.dart';
 import 'features/health/health_page.dart';
@@ -92,9 +93,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Once, on the first visit. After that a card on Home and Money offers it.
   Future<void> _askForMessages(AppServices s) async {
-    if (s.settings.messagesAsked) return;
+    if (s.settings.messagesAsked && s.settings.appsAsked) return;
     await s.detection.check();
-    if (!mounted || !s.detection.statusKnown || s.detection.status.on) return;
+    if (!mounted || !s.detection.statusKnown) return;
+    final status = s.detection.status;
+    // After an update: bank SMS are read, but payment apps were never offered.
+    final offerApps = status.on && !status.apps && !s.settings.appsAsked;
+    if (!offerApps && (status.on || s.settings.messagesAsked)) return;
     await s.settings.setMessagesAsked();
     if (mounted) await askForMessages(context);
   }
@@ -391,70 +396,73 @@ class _NavBar extends StatelessWidget {
           heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: DecoratedBox(
-              decoration: const ShapeDecoration(
-                shape: shape,
-                shadows: [BoxShadow(color: Color(0x33123060), blurRadius: 24, blurStyle: BlurStyle.outer)],
-              ),
-              child: Frost(
-                shape: shape,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: AnimatedAlign(
-                        duration: Motion.of(context, Motion.medium),
-                        curve: Curves.easeInOutCubicEmphasized,
-                        alignment: Alignment(index / (_navItems.length - 1) * 2 - 1, -1),
-                        child: FractionallySizedBox(
-                          widthFactor: 1 / _navItems.length,
-                          child: Center(
-                            heightFactor: 1,
-                            child: Container(
-                              margin: const EdgeInsets.only(top: 8),
-                              width: 56,
-                              height: 32,
-                              decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
+            child: LiquidTouch(
+              child: DecoratedBox(
+                decoration: const ShapeDecoration(
+                  shape: shape,
+                  shadows: [BoxShadow(color: Color(0x33123060), blurRadius: 24, blurStyle: BlurStyle.outer)],
+                ),
+                child: Frost(
+                  system: true,
+                  shape: shape,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: AnimatedAlign(
+                          duration: Motion.of(context, Motion.medium),
+                          curve: Curves.easeInOutCubicEmphasized,
+                          alignment: Alignment(index / (_navItems.length - 1) * 2 - 1, -1),
+                          child: FractionallySizedBox(
+                            widthFactor: 1 / _navItems.length,
+                            child: Center(
+                              heightFactor: 1,
+                              child: Container(
+                                margin: const EdgeInsets.only(top: 8),
+                                width: 56,
+                                height: 32,
+                                decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final (i, (icon, label, _)) in _navItems.indexed)
-                          Expanded(
-                            child: Semantics(
-                              selected: i == index,
-                              button: true,
-                              child: InkWell(
-                                onTap: () => onTap(i),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(2, 12, 2, 10),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      TabGlyph(icon, key: ValueKey('tab_$icon'), selected: i == index, color: i == index ? scheme.primary : scheme.onSurfaceVariant, size: 24),
-                                      const SizedBox(height: 7),
-                                      Text(
-                                        context.t(label),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        // Bar labels stop growing before they would be cut off.
-                                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-                                        style: Theme.of(context).textTheme.labelMedium
-                                            ?.copyWith(color: i == index ? scheme.primary : scheme.onSurfaceVariant, fontWeight: i == index ? FontWeight.w700 : FontWeight.w500),
-                                      ),
-                                    ],
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, (icon, label, _)) in _navItems.indexed)
+                            Expanded(
+                              child: Semantics(
+                                selected: i == index,
+                                button: true,
+                                child: InkWell(
+                                  onTap: () => onTap(i),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(2, 12, 2, 10),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TabGlyph(icon, key: ValueKey('tab_$icon'), selected: i == index, color: i == index ? scheme.primary : scheme.onSurfaceVariant, size: 24),
+                                        const SizedBox(height: 7),
+                                        Text(
+                                          context.t(label),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          // Bar labels stop growing before they would be cut off.
+                                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                                          style: Theme.of(context).textTheme.labelMedium
+                                              ?.copyWith(color: i == index ? scheme.primary : scheme.onSurfaceVariant, fontWeight: i == index ? FontWeight.w700 : FontWeight.w500),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
