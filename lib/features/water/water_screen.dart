@@ -219,6 +219,7 @@ class WaterScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  if (reminders) const RingCheck(),
                   if (reached)
                     NoticeCard(context.t(reminders ? 'Your goal for today is complete. No more water reminders until tomorrow.' : 'Your goal for today is complete.'), icon: Icons.celebration_rounded)
                   else if (next != null)

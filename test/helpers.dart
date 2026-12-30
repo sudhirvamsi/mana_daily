@@ -80,6 +80,10 @@ class FakeNotifications extends NotificationService {
   Future<bool> allowed() async => true;
   @override
   Future<bool> exactAllowed() async => true;
+  @override
+  Future<bool> batterySaved() async => false;
+  @override
+  Future<bool> hasAutostart() async => false;
 }
 
 class FakeSecrets implements SecretStore {

@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -118,7 +119,15 @@ class NotificationService implements ReminderSink {
   /// iOS is always on time and has no permission for it.
   Future<bool> exactAllowed() async => _ios != null || (await _android?.canScheduleExactNotifications() ?? false);
   Future<bool> requestPermission() async => await _android?.requestNotificationsPermission() ?? await _ios?.requestPermissions(alert: true, sound: true) ?? false;
-  Future<void> requestExact() async => _android?.requestExactAlarmsPermission();
+
+  /// Whether Android may hold this app back to save battery while it is closed.
+  Future<bool> batterySaved() async => AlarmPlan.available && !await Permission.ignoreBatteryOptimizations.isGranted;
+
+  /// Android's own question, answered with one tap. It also allows exact times, so
+  /// that the separate "Alarms & reminders" settings page is not needed.
+  Future<void> requestBattery() => Permission.ignoreBatteryOptimizations.request();
+  Future<bool> hasAutostart() async => AlarmPlan.available && await _alarms.hasAutostart();
+  Future<void> openAutostart() => _alarms.openAutostart();
   Future<int> pendingCount() async => (await _plugin.pendingNotificationRequests()).length;
 
   Future<DarwinNotificationDetails?> _iosDetails(PlannedReminder r) async {

@@ -50,7 +50,7 @@ void main() {
     expect(opened.last, 'took medicine:1@2026-01-01T08:00:00.000');
   });
 
-  test('only reminders with a time set by the user ring', () {
-    expect(ReminderKind.values.where(AlarmPlan.rings), [ReminderKind.todo, ReminderKind.birthday, ReminderKind.medicine, ReminderKind.payment]);
+  test('every reminder with a time rings, water too', () {
+    expect(ReminderKind.values.where(AlarmPlan.rings), [ReminderKind.todo, ReminderKind.birthday, ReminderKind.medicine, ReminderKind.water, ReminderKind.payment]);
   });
 }

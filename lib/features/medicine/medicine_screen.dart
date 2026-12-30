@@ -189,6 +189,7 @@ class _Today extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: staggered([
+        const RingCheck(),
         HeroCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

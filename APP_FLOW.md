@@ -5,7 +5,7 @@ How the app works, screen by screen, and what happens behind each action.
 | | |
 |---|---|
 | App | MAVIQ, `com.maviq.app` |
-| Version | 1.0.5 (build 8) |
+| Version | 1.0.6 (build 9) |
 | Built with | Flutter, Provider (state), SQLite through `sqflite` (data) |
 | Data | Stored on the phone. No account and no app server |
 | Tools | 26, in 4 groups |
@@ -266,14 +266,14 @@ flowchart LR
     A[Data changes, app starts, or background task] --> B[Rebuild all reminders from the database]
     B --> C[Planned in Android]
     C --> D[Reminder at its time]
-    D --> E[Stop or tap]
-    E --> F[Its tool opens]
+    D --> E[OK ends the sound]
+    D --> F[A tap opens its tool]
 ```
 
 | Reminder | Sound | On at first |
 |---|---|---|
-| To-do, payment, birthday, medicine | Rings until **Stop** is pressed | Yes |
-| Water | Sounds once | No |
+| To-do, payment, birthday, medicine | Notification sound, repeated until **OK** is pressed | Yes |
+| Water | Notification sound, repeated until **OK** is pressed | No |
 | Budget alert | Sounds once | Yes |
 
 - Each notification has a picture of what it is for, such as a glass of water.
@@ -283,7 +283,8 @@ flowchart LR
 - A dose that is not marked as taken or skipped is asked about again after 15 and 45 minutes, but never in the second half of the way to the next dose. **I took it** on the notification marks it.
 - Medicine doses are planned 30 days ahead, and at most 400 reminders are planned in total.
 - On iPhone these come as normal notifications: those that ring on Android sound for about half a minute, and only the next 60 are planned until the app is opened again.
-- On Android, exact timing needs the **Alarms & reminders** permission.
+- On Android, reminders ring on time while the app is closed if the user leaves MAVIQ out of battery saving. That also allows exact times. The app explains why and asks once, when a reminder is first saved. After a refusal, a card with **Allow** stays on the Water and Medicine pages and in **Settings → Notifications**.
+- Phones with an **Autostart** switch (vivo, Xiaomi, OPPO and others) get a card in **Settings → Notifications** that opens it, as no app can turn it on itself. After **Force stop**, nothing rings until the app is opened again.
 
 ## 12. App lock
 
@@ -337,7 +338,7 @@ Android may delay these tasks to save battery.
 | Permission | Used for | If refused |
 |---|---|---|
 | Notifications | Reminders | No reminders appear |
-| Alarms & reminders | Exact reminder times | Reminders may be late |
+| Ignore battery optimisation | Reminders on time while the app is closed | Reminders may be late or silent |
 | Notification access | Payment detection | Add payments by hand, or paste a message |
 | Physical activity | Step counting | Add steps by hand or use Health Connect |
 | Health Connect | Steps from a watch or fitness app | The phone's sensor is used |

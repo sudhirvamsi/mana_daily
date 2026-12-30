@@ -47,6 +47,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "ring" -> result.success(Alarms.ring(applicationContext, listOf(Reminder.of(JSONObject(call.arguments as String)))).let { null })
                     "ringing" -> result.success(AlarmService.ringing())
                     "answered" -> result.success(AlarmService.answered((call.arguments as List<*>).filterIsInstance<Int>()).let { null })
+                    "hasAutostart" -> result.success(Autostart.exists())
+                    "openAutostart" -> result.success(Autostart.open(this@MainActivity).let { null })
                     "takeTool" -> {
                         result.success(tool)
                         tool = null

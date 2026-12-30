@@ -7,6 +7,7 @@ import '../../core/widgets/common.dart';
 import '../../shared/providers/settings_provider.dart';
 import '../../shared/services/alarm_plan.dart';
 import '../../shared/services/notification_service.dart';
+import '../../shared/services/permission_prompts.dart';
 import '../../shared/services/reminder_planner.dart';
 import '../../shared/services/reminder_scheduler.dart';
 
@@ -18,6 +19,7 @@ class NotificationSettingsScreen extends StatefulWidget {
 
 class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> with WidgetsBindingObserver {
   bool? _allowed, _exact;
+  bool _saved = false, _autostart = false;
 
   @override
   void initState() {
@@ -41,12 +43,14 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   Future<void> _check() async {
     final n = context.read<NotificationService>();
     final scheduler = context.read<ReminderScheduler>();
-    final allowed = await n.allowed(), exact = await n.exactAllowed();
+    final allowed = await n.allowed(), exact = await n.exactAllowed(), saved = await n.batterySaved(), autostart = await n.hasAutostart();
     if (!mounted) return;
     if ((_allowed != null && allowed != _allowed) || (_exact != null && exact != _exact)) scheduler.refresh();
     setState(() {
       _allowed = allowed;
       _exact = exact;
+      _saved = saved;
+      _autostart = autostart;
     });
   }
 
@@ -77,18 +81,23 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 await _check();
               },
             ),
-          if (_exact == false)
+          if (_saved)
             NoticeCard(
-              context.t('Android may delay reminders to save battery. Allow "Alarms & reminders" so they arrive at the exact time and ring until you press Stop.'),
-              icon: Icons.alarm_rounded,
+              context.t('Reminders may be late or silent while the app is closed.'),
+              icon: Icons.battery_alert_rounded,
               action: context.t('Allow'),
-              onAction: n.requestExact,
+              onAction: () async {
+                await allowRinging(n, context.read<ReminderScheduler>());
+                await _check();
+              },
             ),
+          // Stays, as whether Autostart is on cannot be read.
+          if (_autostart) NoticeCard(context.t(autostartHint), icon: Icons.restart_alt_rounded, action: context.t('Open settings'), onAction: n.openAutostart),
           NoticeCard(
             context.t(
               AlarmPlan.available
-                  ? 'Task, payment, birthday and medicine reminders ring until you press Stop. Stop also opens that reminder.'
-                  : 'Task, payment, birthday and medicine reminders ring for about half a minute. Tap one to open it.',
+                  ? 'Task, payment, birthday, medicine and water reminders repeat your notification sound until you press OK, also while the app is closed.'
+                  : 'Task, payment, birthday, medicine and water reminders ring for about half a minute. Tap one to open it.',
             ),
             icon: Icons.notifications_active_outlined,
           ),
@@ -120,7 +129,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       id: 9,
                       kind: ReminderKind.todo,
                       title: context.t('MAVIQ'),
-                      body: context.t(AlarmPlan.available ? 'Press Stop to end the sound.' : 'This is how a reminder sounds.'),
+                      body: context.t(AlarmPlan.available ? 'Press OK to end the sound.' : 'This is how a reminder sounds.'),
                       at: DateTime.now(),
                     ),
                     context.l10n,

@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../providers/settings_provider.dart';
 import 'reminder_planner.dart';
 
-/// Reminders that ring until their Stop button is pressed. Android plays them
+/// Reminders that sound until their OK button is pressed. Android plays them
 /// (Alarms.kt); this side only writes down what is planned.
 class AlarmPlan {
   AlarmPlan({Future<Directory> Function()? folder}) : _folder = folder ?? getApplicationSupportDirectory;
@@ -18,9 +18,8 @@ class AlarmPlan {
 
   static bool get available => defaultTargetPlatform == TargetPlatform.android;
 
-  /// What the user set a time for. Water comes many times a day, and a budget
-  /// alert has no time, so those two sound only once.
-  static bool rings(ReminderKind k) => const {ReminderKind.todo, ReminderKind.medicine, ReminderKind.payment, ReminderKind.birthday}.contains(k);
+  /// Everything with a time. A budget alert has none, so it sounds only once.
+  static bool rings(ReminderKind k) => k != ReminderKind.budget;
 
   /// A plan made just as a reminder is due no longer has it, but Android may not
   /// have rung it yet. It knows itself which ones are done.
@@ -61,6 +60,10 @@ class AlarmPlan {
     final ids = ringing.where(test).toList();
     if (ids.isNotEmpty) await _channel.invokeMethod<void>('answered', ids);
   }
+
+  /// Whether the phone's maker has its own switch that may keep a closed app from ringing.
+  Future<bool> hasAutostart() async => await _channel.invokeMethod<bool>('hasAutostart') ?? false;
+  Future<void> openAutostart() => _channel.invokeMethod<void>('openAutostart');
 
   static const _donePrefix = 'done ';
 

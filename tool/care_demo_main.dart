@@ -37,7 +37,7 @@ Future<void> main() async {
   openToolFromNotification(s, await s.notifications.launchTool() ?? _page);
   if (_ask) {
     if (!await s.notifications.allowed()) await s.notifications.requestPermission();
-    if (!await s.notifications.exactAllowed()) await s.notifications.requestExact();
+    if (!await s.notifications.exactAllowed()) await s.notifications.requestBattery();
   }
   await s.scheduler.refresh();
 }

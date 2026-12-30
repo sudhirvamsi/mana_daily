@@ -7,6 +7,8 @@
     <!-- A reminder rings until it is stopped, also while the app is closed. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- One tap instead of a search in the settings. Without it many phones do not ring a closed app. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <!-- Start, end and route of a walk. The route goes on with the screen off,
